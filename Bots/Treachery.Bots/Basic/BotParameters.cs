@@ -247,6 +247,8 @@ public class BotParameters
         Battle_DialShortageThresholdForThrowing = 4
     };
 
+    internal BotParameters Copy() => (BotParameters)MemberwiseClone();
+
     public static BotParameters GetDefaultParameters(Faction f)
     {
         var result = f switch

@@ -168,7 +168,7 @@ public partial class Client
         foreach (var player in players)
         {
             if (!_localBots.TryGetValue(player, out var bot))
-                _localBots[player] = bot = new BasicBot(game, player, BotParameters.GetDefaultParameters(player.Faction));
+                _localBots[player] = bot = new StrongerBot(game, player, BotParameters.GetDefaultParameters(player.Faction));
             if (select(bot, actions[player]) is { } action) return action;
         }
         return null;

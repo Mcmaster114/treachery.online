@@ -4,7 +4,7 @@ Welcome to treachery.online!
 
 ## Single player on a static site
 
-This build runs the game and basic bots in WebAssembly without a Treachery account or game server. Use the .NET 11 SDK and Python 3 to publish to a fresh directory.
+This build runs the game and its bots in WebAssembly without a Treachery account or game server. Use the .NET 11 SDK and Python 3 to publish to a fresh directory.
 
 ```sh
 dotnet publish Client/Treachery.Client.csproj -c Release -p:StandaloneSolo=true -p:CompressionEnabled=false -o /tmp/solo
@@ -12,6 +12,16 @@ python3 Client/package-solo.py /tmp/solo/wwwroot /tmp/solo-site
 ```
 
 Serve the contents of `/tmp/solo-site` from any web server. To serve it from a sub-path, pass that path to the packaging script, for example `--base-path /games/treachery/`.
+
+The solo build's opponents are `StrongerBot`s (`Bots/Treachery.Bots/Stronger`): Basic Bots that choose allies by how strong they are likely to be, take more risks when one stronghold short of winning, and offer, accept and keep deals to forfeit a battle. The server still uses Basic Bots.
+
+To check whether a bot change helps, let it play Basic Bots in the arena, which swaps seats between pairs of games. Small differences need thousands of games.
+
+```
+dotnet run --project Bots/BotArena -c Release -- 4000
+```
+
+Set `ARENA_CANDIDATE` and `ARENA_BASELINE` to compare other bots, for example `stronger:ally-strong` or `basic|Bidding_PassingTreshold=+2`.
 
 ### On iPhone, offline
 
