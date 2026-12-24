@@ -411,4 +411,45 @@ public sealed class StrongerBotTests
 
         Assert.IsGreaterThan(5, bids);
     }
+
+    /// <summary>Shows the plan of a bot that shipped only to keep up appearances.</summary>
+    private sealed class DummyShipper(Game game, Player player) : BasicBot(game, player, BotParameters.GetDefaultParameters(player.Faction))
+    {
+        public Battle Plan(Player opponent, Territory territory) => ConstructLostBattleMinimizingLosses(opponent, territory);
+    }
+
+    /// <summary>
+    /// The Emperor's Sardaukar fight for free while its homeworld is strong. With Arrakeen's advantage too, the bot planned to pay for all its other
+    /// forces. If it couldn't, its plan was refused over and over and the game stopped.
+    /// </summary>
+    [TestMethod]
+    public void GivingUpABattleIsFreeForTheEmperorInArrakeen()
+    {
+        var game = NewGame(Enumerable.Range(1, 100).First(seed => NewGame(seed).IsPlaying(Faction.Red)));
+        var team = new BotTeam((g, p) => new StrongerBot(g, p, BotParameters.GetDefaultParameters(p.Faction)));
+        while (game.CurrentPhase != Phase.BeginningOfBattle)
+        {
+            var action = team.NextAction(game) ??
+                         game.Players.Select(p => new BasicBot(game, p, BotParameters.GetDefaultParameters(p.Faction)).DetermineEndPhaseAction(game.GetApplicableEvents(p, true))).FirstOrDefault(e => e != null);
+            Assert.IsNotNull(action);
+            action.Execute(false, true);
+        }
+
+        var red = game.GetPlayer(Faction.Red)!;
+        var opponent = game.Players.First(p => p != red && p != red.AlliedPlayer);
+        red.AddForces(game.Map.Arrakeen, 8, false);
+        red.AddSpecialForces(game.Map.Arrakeen, 4, false);
+        opponent.AddForces(game.Map.Arrakeen, 5, false);
+        red.Resources = 3;
+        game.StrongholdOwnership[game.Map.Arrakeen] = Faction.Red;
+        Assert.IsNull(new BattleInitiated(game, Faction.Red) { Target = opponent.Faction, Territory = game.Map.Arrakeen.Territory }.Execute(false, true));
+        Assert.IsTrue(Battle.MustPayForAnyForcesInBattle(game, red));
+        Assert.IsFalse(Battle.MustPayForSpecialForcesInBattle(game, red));
+
+        var plan = new DummyShipper(game, red).Plan(opponent, game.Map.Arrakeen.Territory);
+
+        Assert.IsNull(plan.Validate());
+        Assert.AreEqual(0, plan.Cost(game));
+        Assert.AreEqual(red.ForcesIn(game.Map.Arrakeen.Territory) + red.SpecialForcesIn(game.Map.Arrakeen.Territory), plan.TotalForces);
+    }
 }

@@ -449,34 +449,17 @@ public partial class BasicBot
 
         var messiah = lowestAvailableHero != null && Battle.MessiahMayBeUsedInBattle(Game, Player);
 
-        var battleTerritory = Require(Game.CurrentBattle?.Territory);
-        var strongholdFreeForces = Game.HasStrongholdAdvantage(Faction, StrongholdAdvantage.FreeResourcesForBattles, battleTerritory) ? 2 : 0;
-        var specialAtFull = Math.Min(strongholdFreeForces, Battle.MaxForces(Game, Player, true));
-        var normalAtFull = Math.Min(strongholdFreeForces - specialAtFull, Battle.MaxForces(Game, Player, false));
-        
-        if (Battle.MustPayForAnyForcesInBattle(Game, Player) && (specialAtFull <= 0 || Battle.MustPayForSpecialForcesInBattle(Game, Player)))
-        {
-            return new Battle(Game, Faction)
-            {
-                Hero = lowestAvailableHero,
-                Forces = harass ? 0 : normalAtFull,
-                ForcesAtHalfStrength = harass ? 0 : Battle.MaxForces(Game, Player, false) - normalAtFull,
-                SpecialForces = harass ? 0 : specialAtFull,
-                SpecialForcesAtHalfStrength = harass ? 0 : Battle.MaxForces(Game, Player, true) - specialAtFull,
-                Defense = defense,
-                Weapon = weapon,
-                BankerBonus = 0,
-                Messiah = messiah
-            };
-        }
+        // Without spending anything, only some forces may fight at full strength.
+        Battle.DetermineForces(Game, Player, Battle.MaxForces(Game, Player, false), Battle.MaxForces(Game, Player, true), 0,
+            out var forcesAtFullStrength, out var forcesAtHalfStrength, out var specialForcesAtFullStrength, out var specialForcesAtHalfStrength);
 
         return new Battle(Game, Faction)
         {
             Hero = lowestAvailableHero,
-            Forces = harass ? 0 : Battle.MaxForces(Game, Player, false),
-            ForcesAtHalfStrength = 0,
-            SpecialForces = harass ? 0 : Battle.MaxForces(Game, Player, true),
-            SpecialForcesAtHalfStrength = 0,
+            Forces = harass ? 0 : forcesAtFullStrength,
+            ForcesAtHalfStrength = harass ? 0 : forcesAtHalfStrength,
+            SpecialForces = harass ? 0 : specialForcesAtFullStrength,
+            SpecialForcesAtHalfStrength = harass ? 0 : specialForcesAtHalfStrength,
             Defense = defense,
             Weapon = weapon,
             BankerBonus = 0,
