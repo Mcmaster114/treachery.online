@@ -44,8 +44,9 @@ public class GameState
 }
 
 /// <summary>
-/// Turns a game into the same text as <see cref="GameState.GetStateAsString"/>, but remembers the text of earlier events.
+/// Turns a game into text that loads into the same game as that of <see cref="GameState.GetStateAsString"/>, but remembers the text of earlier events.
 /// For a game that is saved after every event, this makes each save cost as much as one event instead of the whole game so far.
+/// Events are kept as they were played. The game later adds a portable antidote to the battle plan it was used in; loading does that again.
 /// </summary>
 public class GameStateWriter
 {
