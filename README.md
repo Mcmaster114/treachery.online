@@ -2,6 +2,18 @@
 
 Welcome to treachery.online!
 
+## Private single-player mode
+
+With the .NET 11 SDK installed, run this from the repository root to open a local game without a Treachery account.
+
+```sh
+dotnet run --project Server --no-launch-profile -- --environment Development --urls http://127.0.0.1:5000 --PrivateSolo=true
+```
+
+Open http://127.0.0.1:5000 and choose **Play solo**. The server stores one player in its SQLite database and reuses it on each visit. Keep the database to keep your games.
+
+Anyone who can reach this server can play as that player and manage the same saves. Use this mode only on loopback or behind a private access gate. Omit `--PrivateSolo=true` on shared servers to keep the standard sign-in screen.
+
 # Quick overview of the software
 When someone visits https://treachery.online, the client software (found in namespace treachery.online.Client, written in Blazor/C#) is downloaded to the browser as a "Blazor WebAssembly binary" and executed in the browser in a single page application. Both the user interface and the game itself, with its state and rules, are executed on the client side. 
 

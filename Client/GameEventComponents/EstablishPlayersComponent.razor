@@ -46,7 +46,10 @@
                 {
                     <CheckboxComponent @bind-Value="@Settings.AutoOpenEmptySeats">Auto open all bot seats to other players at start</CheckboxComponent>
                 }
-                <CheckboxComponent @bind-Value="@Settings.AsyncPlay">Async play (send e-mail updates)</CheckboxComponent>
+                @if (Client.ServerInfo?.SoloPlayer == null)
+                {
+                    <CheckboxComponent @bind-Value="@Settings.AsyncPlay">Async play (send e-mail updates)</CheckboxComponent>
+                }
                 @if (Settings.AsyncPlay)
                 {
                     <div class="setup-stepper setup-stepper-inline">
@@ -217,6 +220,7 @@
         base.OnInitialized(); 
         await LoadSettings();
         if (Client.SoloSetup) Settings.AutoOpenEmptySeats = false;
+        if (Client.ServerInfo?.SoloPlayer != null) Settings.AsyncPlay = false;
         _ = Task.Delay(3600).ContinueWith(_ => UpdateSettings());
         _initializing = false;
     }

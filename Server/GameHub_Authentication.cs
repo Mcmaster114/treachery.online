@@ -2,6 +2,40 @@
 
 public partial class GameHub
 {
+    // Shorter than the minimum registered username. Never adopt an existing account.
+    private const string SoloUserName = "p1";
+    private static readonly SemaphoreSlim SoloPlayerLock = new(1, 1);
+
+    private async Task<LoginInfo> GetSoloPlayer()
+    {
+        if (string.Equals(Configuration["GameAdminUsername"], SoloUserName, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("The solo player cannot be the server administrator.");
+
+        await SoloPlayerLock.WaitAsync();
+        try
+        {
+            await using var db = GetDbContext();
+            var player = await db.Users.SingleOrDefaultAsync(u => u.Name == SoloUserName);
+            if (player == null)
+            {
+                player = new User { Name = SoloUserName, PlayerName = "Player", LastLogin = DateTimeOffset.Now };
+                db.Users.Add(player);
+                await db.SaveChangesAsync();
+            }
+            else if (player.HashedPassword != string.Empty || player.Email != string.Empty)
+            {
+                throw new InvalidOperationException("The reserved solo profile is already in use.");
+            }
+
+            UsersById.TryAdd(player.Id, player);
+            return CreateLoginInfo(player, LoginAndCreateToken(player));
+        }
+        finally
+        {
+            SoloPlayerLock.Release();
+        }
+    }
+
     public async Task<Result<LoginInfo>> RequestCreateUser(string userName, string hashedPassword, string email, string playerName)
     {
         var validationError = ValidateUserName(userName);

@@ -13,6 +13,9 @@ public class ServerInfo
 {
     public DateTimeOffset ScheduledMaintenance { get; set; }
 
+    // Only the caller of Connect receives this session, on explicitly private servers.
+    public LoginInfo? SoloPlayer { get; init; }
+
     public string AdminName { get; set; } = string.Empty;
 
     /// <summary>

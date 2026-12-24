@@ -145,7 +145,16 @@ public class Client : IGameService, IGameClient, IAsyncDisposable
         await Connect();
         await FlushPendingClientErrors();
         
-        if (!string.IsNullOrEmpty(userToken) && !string.IsNullOrEmpty(gameId))
+        if (ServerInfo?.SoloPlayer != null)
+        {
+            if (!string.IsNullOrEmpty(gameId))
+            {
+                GameId = gameId;
+                await RequestReconnectGame();
+            }
+            await SendHeartbeatAndGetServerStatus();
+        }
+        else if (!string.IsNullOrEmpty(userToken) && !string.IsNullOrEmpty(gameId))
         {
             var loginInfo = await _connection.InvokeAsync<Result<LoginInfo>>(nameof(IGameHub.GetLoginInfo), userToken);
             if (loginInfo.Success)
@@ -548,6 +557,7 @@ public class Client : IGameService, IGameClient, IAsyncDisposable
     {
         if (!LoggedIn) return "Not logged in";
         
+        solo |= ServerInfo?.SoloPlayer != null;
         // Protect the open setup seat until the bots take their places. Seated players can resume without a password.
         if (solo) password = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16));
 
@@ -1010,6 +1020,7 @@ public class Client : IGameService, IGameClient, IAsyncDisposable
         if (resultMessage == null)
         {
             Game = result;
+            if (ServerInfo?.SoloPlayer != null) SoloSetup = true;
             GameName = initInfo.GameName;
             await PerformPostEventTasks();
             RefreshPopovers();
@@ -1028,6 +1039,8 @@ public class Client : IGameService, IGameClient, IAsyncDisposable
         if (result.Success)
         {
             ServerInfo = result.Contents;
+            if (ServerInfo?.SoloPlayer is { } player)
+                LoginInfo = player;
         }
         else
         {
@@ -1097,7 +1110,13 @@ public class Client : IGameService, IGameClient, IAsyncDisposable
 
     private async Task OnReconnected(string? _)
     {
-        await RequestReconnectGame();
+        if (ServerInfo?.SoloPlayer != null)
+        {
+            // A restart may have cleared the server's in-memory session tokens.
+            await Connect();
+            await SendHeartbeatAndGetServerStatus();
+        }
+        if (ServerInfo?.SoloPlayer == null || InGame) await RequestReconnectGame();
         await FlushPendingClientErrors();
     }
 

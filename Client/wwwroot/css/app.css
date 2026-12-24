@@ -1186,6 +1186,8 @@ svg {
 .lobby-input-sm { width: 100px; padding: 5px 8px; font-size: 0.84rem; }
 .lobby-input.lobby-player-name { font-size: 1.15rem; }
 
+.lobby-grid.solo-lobby { grid-template-columns: minmax(0, 1fr); max-width: 560px; }
+.solo-lobby .lobby-tabs { grid-template-columns: 1fr 1fr; }
 .solo-start { width: 100%; min-height: 44px; margin-bottom: 12px; }
 .lobby-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-bottom: 14px; padding: 4px; border: 1px solid rgba(193, 167, 108, 0.22); border-radius: 999px; background: rgba(0, 0, 0, 0.35); }
 .lobby-tab { padding: 7px 8px; border: 0; border-radius: 999px; background: transparent; color: var(--ivory-muted); font-size: 0.86rem; font-weight: 600; cursor: pointer; transition: background 0.2s, color 0.2s; }

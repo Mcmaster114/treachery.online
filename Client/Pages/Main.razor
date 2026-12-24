@@ -30,6 +30,7 @@
     </div>
 }
 
+@{ var privateSolo = Client.ServerInfo?.SoloPlayer != null; }
 @if (!Client.IsConnected || !Client.LoggedIn)
 {
     <div class="login-screen">
@@ -43,12 +44,11 @@
                 <h1 class="login-sr-only">treachery.online</h1>
             </section>
             <section class="login-panel">
-                @if (!Client.IsConnected)
+                @if (!Client.IsConnected || Client.ServerInfo == null)
                 {
                     <div class="login-connecting" role="status">
                         <img src="art/worm.gif" alt=""/>
-                        <strong>Not connected</strong>
-                        <span>Waiting for the server…</span>
+                        <strong>Connecting…</strong>
                     </div>
                 }
                 else
@@ -68,13 +68,23 @@ else if (!Client.InGame)
                 <source src="art/planet.mp4" type="video/mp4"/>
             </video>
             <div class="lobby-greeting">
-                <span class="lobby-kicker">Welcome back</span>
-                <h1><span class="lobby-player-name">@Client.PlayerName</span></h1>
-                <p>Resume your games, join an open seat, or start a new struggle for Arrakis.</p>
+                @if (privateSolo)
+                {
+                    <h1>Single player</h1>
+                }
+                else
+                {
+                    <span class="lobby-kicker">Welcome back</span>
+                    <h1><span class="lobby-player-name">@Client.PlayerName</span></h1>
+                    <p>Resume your games, join an open seat, or start a new struggle for Arrakis.</p>
+                }
             </div>
         </header>
-        <main class="lobby-grid">
-            <RunningGamesComponent/>
+        <main class="lobby-grid @(privateSolo ? "solo-lobby" : "")">
+            @if (!privateSolo)
+            {
+                <RunningGamesComponent/>
+            }
             <div class="lobby-side">
                 <OwnGamesComponent/>
             </div>
@@ -96,7 +106,7 @@ else if (Client.Game.CurrentPhase is Phase.AwaitingPlayers || Client.PlayersNeed
             <div class="lobby-greeting">
                 <span class="lobby-kicker">@(seating ? "Seating" : Client.IsHost ? "Game setup" : "Awaiting players")</span>
                 <h1><span class="lobby-player-name">@Client.GameName</span></h1>
-                <p>@(seating ? (Client.IsHost ? "Assign every player to a seat around the planet." : "Every player will be assigned a seat around the planet.") : Client.IsHost ? "Choose the rules and factions, wait for players to join, then start the game." : "The host is preparing the game. It starts as soon as all seats are filled.")</p>
+                <p>@(seating ? (Client.IsHost ? "Assign every player to a seat around the planet." : "Every player will be assigned a seat around the planet.") : privateSolo ? "Choose the rules, factions and number of players. Bots fill the remaining seats." : Client.IsHost ? "Choose the rules and factions, wait for players to join, then start the game." : "The host is preparing the game. It starts as soon as all seats are filled.")</p>
             </div>
         </header>
         <main class="setup-main">
@@ -134,7 +144,10 @@ else
             </div>
             <div class="map-launchers">
                 <DealsPanel />
-                <CommunicationsPanel />
+                @if (!privateSolo)
+                {
+                    <CommunicationsPanel />
+                }
             </div>
             @if (Client.Game?.CurrentReport is { } report)
             {
@@ -203,7 +216,7 @@ else
 
     </main>
 }
-@if (Client.IsConnected && Client.LoggedIn && !IsInGameView)
+@if (!privateSolo && Client.IsConnected && Client.LoggedIn && !IsInGameView)
 {
     <CommunicationsPanel />
     <DealsPanel />

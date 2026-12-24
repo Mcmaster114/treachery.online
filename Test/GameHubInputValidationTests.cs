@@ -67,6 +67,38 @@ public class GameHubInputValidationTests
         return result.Contents;
     }
 
+    [TestMethod]
+    public async Task SharedServerDoesNotIssueASoloSession()
+    {
+        var connected = await hub.Connect();
+        Assert.IsTrue(connected.Success);
+        Assert.IsNull(connected.Contents!.SoloPlayer);
+        using var db = CreateContext();
+        Assert.IsFalse(db.Users.Any());
+    }
+
+    [TestMethod]
+    public async Task PrivateSoloReusesOneDedicatedPlayerAndCanResumeGames()
+    {
+        var other = await CreateAccount();
+        configuration["PrivateSolo"] = "true";
+        var connections = await Task.WhenAll(hub.Connect(), hub.Connect());
+        var player = connections[0].Contents!.SoloPlayer!;
+        Assert.AreNotEqual(other.UserId, player.UserId);
+        Assert.AreEqual(player.UserId, connections[1].Contents!.SoloPlayer!.UserId);
+        Assert.AreEqual(string.Empty, player.Email);
+        using var db = CreateContext();
+        Assert.AreEqual(2, db.Users.Count());
+        Assert.AreEqual(string.Empty, db.Users.Single(u => u.Id == player.UserId).HashedPassword);
+
+        var game = await hub.RequestCreateGame("Solo", player.Token, PasswordHash, null, null);
+        Assert.IsTrue(game.Success);
+        var next = (await hub.Connect()).Contents!.SoloPlayer!;
+        var resumed = await hub.RequestJoinGame(next.Token, game.Contents!.GameId, string.Empty, -1);
+        Assert.IsTrue(resumed.Success);
+        Assert.AreEqual(game.Contents.GameId, resumed.Contents!.GameId);
+    }
+
     private static string? InvalidValue(string kind) => kind switch
     {
         "null" => null,

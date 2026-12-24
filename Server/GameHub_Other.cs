@@ -9,10 +9,9 @@ public partial class GameHub
 
     public async Task<Result<ServerInfo>> Connect()
     {
-        await Task.CompletedTask;
-        
         var result = new ServerInfo
         {
+            SoloPlayer = Configuration.GetValue<bool>("PrivateSolo") ? await GetSoloPlayer() : null,
             AdminName = Configuration["GameAdminUsername"] ?? "admin",
             ScheduledMaintenance = MaintenanceDate,
             AdvancedBotsAvailable = BotFactory.IsAvailable(BotType.Advanced),

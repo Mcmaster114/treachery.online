@@ -25,7 +25,10 @@
         <div class="lobby-tabs" role="tablist" aria-label="Your games">
             <button type="button" role="tab" class="lobby-tab @GetActive(OwnGamesComponentState.List)" aria-selected="@(State == OwnGamesComponentState.List)" @onclick="@(_ => State = OwnGamesComponentState.List)">Your games</button>
             <button type="button" role="tab" class="lobby-tab @GetActive(OwnGamesComponentState.Create)" aria-selected="@(State == OwnGamesComponentState.Create)" @onclick="@(_ => State = OwnGamesComponentState.Create)">Create or load</button>
-            <button type="button" role="tab" class="lobby-tab @GetActive(OwnGamesComponentState.Schedule)" aria-selected="@(State == OwnGamesComponentState.Schedule)" @onclick="@(_ => State = OwnGamesComponentState.Schedule)">Schedule</button>
+            @if (!PrivateSolo)
+            {
+                <button type="button" role="tab" class="lobby-tab @GetActive(OwnGamesComponentState.Schedule)" aria-selected="@(State == OwnGamesComponentState.Schedule)" @onclick="@(_ => State = OwnGamesComponentState.Schedule)">Schedule</button>
+            }
         </div>
 
         <div class="lobby-tab-panel" @key="State">
@@ -38,7 +41,10 @@
                 {
                     <div class="lobby-empty lobby-empty-compact">
                         <p>You have no games yet.</p>
-                        <button type="button" class="lobby-cta" @onclick="@(_ => State = OwnGamesComponentState.Create)">Create your first game</button>
+                        @if (!PrivateSolo)
+                        {
+                            <button type="button" class="lobby-cta" @onclick="@(_ => State = OwnGamesComponentState.Create)">Create your first game</button>
+                        }
                     </div>
                 }
 
@@ -136,7 +142,10 @@
                         <span>Game name</span>
                         <input type="text" class="lobby-input" @bind="@CreateGameName" maxlength="64" placeholder="Game name"/>
                     </label>
-                    <CheckboxComponent @bind-Value="@CreateGameHasPassword">Require a password to join?</CheckboxComponent>
+                    @if (!PrivateSolo)
+                    {
+                        <CheckboxComponent @bind-Value="@CreateGameHasPassword">Require a password to join?</CheckboxComponent>
+                    }
                     @if (CreateGameHasPassword)
                     {
                         <label class="lobby-field">
@@ -200,6 +209,11 @@
         </div>
     </div>
 </section>
+
+@if (PrivateSolo)
+{
+    return;
+}
 
 <section class="lobby-panel lobby-panel-account">
     <header class="lobby-panel-head">
@@ -298,6 +312,8 @@
     <MembershipComponent Id="membershipModal"/>
 }
 @code {
+
+    private bool PrivateSolo => Client.ServerInfo?.SoloPlayer != null;
 
     private OwnGamesComponentState State { get; set; } = OwnGamesComponentState.List;
     private Dictionary<string, string> GamePasswords { get; } = new();
