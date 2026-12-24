@@ -37,6 +37,7 @@ public interface IGameService
     public ServerInfo? ServerInfo { get; }
     public AdminInfo? AdminInfo { get; }
     public GameInfo[] OwnGames { get; }
+    public bool OwnGamesLoading { get; }
     public GameInfo[] ActiveGames { get; }
     public GameInfo[] ActiveGamesWithOpenSeats { get; }
     public GameInfo[] ActiveGamesWithoutOpenSeats { get; }

@@ -3,7 +3,10 @@
 Serve the output at the site root, or pass --base-path for the sub-path it is served from.
 """
 from pathlib import Path
+from urllib.parse import quote
 import argparse
+import hashlib
+import json
 import shutil
 
 parser = argparse.ArgumentParser()
@@ -33,6 +36,8 @@ for old, new in [
     <meta name="mobile-web-app-capable" content="yes" />
     <link rel="apple-touch-icon" sizes="180x180" href="solo-180.png" />
     <link rel="manifest" href="solo.webmanifest" />"""),
+    ('<script src="js/solo-store.js"></script>',
+     '<script src="js/solo-offline.js"></script>\n    <script src="js/solo-store.js"></script>'),
 ]:
     if old not in html:
         parser.error(f"index.html no longer contains: {old}")
@@ -40,3 +45,22 @@ for old, new in [
 index.write_text(html)
 # Static hosts answer unknown paths with 404.html; serving the app there lets Blazor route a reloaded deep link.
 (args.output / "404.html").write_text(html)
+
+# The offline copy (solo-sw.js) keeps everything but the rulebook PDFs, which are only kept once opened online.
+# Its version follows the content, so a rebuilt site replaces the copy on the next visit with the server running.
+skip = {"404.html", "solo-sw.js"}
+files = sorted(p for p in args.output.rglob("*")
+               if p.is_file() and p.name not in skip and p.suffix.lower() != ".pdf")
+digest = hashlib.sha256()
+for path in files:
+    digest.update(path.relative_to(args.output).as_posix().encode())
+    digest.update(hashlib.sha256(path.read_bytes()).digest())
+assets = {"version": digest.hexdigest()[:16],
+          "files": [quote(p.relative_to(args.output).as_posix()) for p in files]}
+# Written into the worker itself: browsers look for a new version by comparing the worker script.
+worker = args.output / "solo-sw.js"
+placeholder = "self.soloAssets = { version: 'dev', files: [] };"
+script = worker.read_text()
+if placeholder not in script:
+    raise SystemExit(f"{worker} no longer contains: {placeholder}")
+worker.write_text(script.replace(placeholder, f"self.soloAssets = {json.dumps(assets)};"))

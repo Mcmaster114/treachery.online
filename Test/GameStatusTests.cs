@@ -94,6 +94,22 @@ public sealed class GameStatusTests
         Assert.IsFalse(status.GetMessage(player, false).ToString(DefaultSkin.Default).StartsWith("Unknown phase"));
     }
 
+    [TestMethod]
+    [DataRow(Faction.Green, true)]
+    [DataRow(Faction.None, false)]
+    public void BattleWinnerIsAnnouncedOnlyWhenThereIsOne(Faction winner, bool announced)
+    {
+        var game = new Game();
+        game.History.Add(new TreacheryCalled(game, Faction.Black) { TraitorCalled = true });
+        foreach (var property in new[] { nameof(Game.AggressorTraitorAction), nameof(Game.DefenderTraitorAction) })
+            typeof(Game).GetProperty(property)!.SetValue(game, new TreacheryCalled(game, Faction.Black) { TraitorCalled = true });
+        typeof(Game).GetProperty(nameof(Game.BattleWinner))!.SetValue(game, winner);
+
+        var flashes = GameStatus.DetermineStatus(game, null, false).FlashInfo;
+
+        Assert.AreEqual(announced, flashes.Any(flash => flash.Message.ToString(DefaultSkin.Default).EndsWith(" win!")));
+    }
+
     private static Game CreateBiddingGame(Phase phase, AuctionType auction)
     {
         var game = new Game();

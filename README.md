@@ -13,13 +13,20 @@ python3 Client/package-solo.py /tmp/solo/wwwroot /tmp/solo-site
 
 Serve the contents of `/tmp/solo-site` from any web server. To serve it from a sub-path, pass that path to the packaging script, for example `--base-path /games/treachery/`.
 
-### On iPhone
+### On iPhone, offline
 
-Open the link in Safari and choose **Share → Add to Home Screen → Add**. Open the app from that icon before starting a game.
+The packaged site keeps an offline copy on the device once it has been opened from the Home Screen, so the phone can serve it to itself once and then play with no server or connection. [a-Shell](https://apps.apple.com/app/a-shell/id1473805438) (free) can be that server:
+
+1. Zip the contents of `/tmp/solo-site` and copy the zip to **Files → On My iPhone → a-Shell**. Tap it there to unzip.
+2. In a-Shell, run `cd ~/Documents/<folder>` and then `python3 -m http.server`.
+3. In Safari, open `http://localhost:8000` and choose **Share → Add to Home Screen → Add**.
+4. Open the new Home Screen icon and wait for **Ready to play offline**. If it reports missing files, switch to a-Shell so the server can continue, then reopen the app.
+
+After that, play from the Home Screen icon. a-Shell is only needed again to install a new build: replace the folder, run the server, and open the app once. The rulebook PDFs are not in the offline copy; open them from the folder in Files.
 
 Tap a control to use it. Touch and hold a leader, card or faction to see its details.
 
-Started games are saved to IndexedDB after each move. The Home Screen app and Safari may have separate storage. Use **File → Save to file** for a portable backup before clearing website data or moving to another device. This build requires a connection to load the app. It omits the music tracks.
+Started games are saved in the Home Screen app's storage after each move, separately from Safari. Use **File → Save to file** for a portable backup before deleting the app or moving to another device. The build omits the music tracks.
 
 ## Private single-player mode
 

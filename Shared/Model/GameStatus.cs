@@ -760,9 +760,9 @@ public class GameStatus
         if (latestEvent != null)
             switch (latestEvent)
             {
-                //Battle winner
-                case TreacheryCalled when (g is { AggressorTraitorAction: not null, DefenderTraitorAction: not null }):
-                    Flash(result, Message.Express(g.BattleWinner, " win!"), g.BattleWinner); break;
+                //Battle winner (when both leaders turn out to be traitors, no one wins)
+                case TreacheryCalled when g is { AggressorTraitorAction: not null, DefenderTraitorAction: not null } && g.BattleWinner is { } winner && winner != Faction.None:
+                    Flash(result, Message.Express(winner, " win!"), winner); break;
                 
                 //Show treachery card played
                 case RaiseDeadPlayed: Flash(result, latestEvent, TreacheryCardType.RaiseDead); break;

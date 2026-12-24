@@ -15,10 +15,14 @@ public partial class Client
     private bool _saveWarningShown;
     private readonly Dictionary<Player, BasicBot> _localBots = [];
 
+    /// <summary>True until the saved games have first been read from the device, so the lobby does not report "no games" meanwhile.</summary>
+    public bool OwnGamesLoading { get; private set; }
+
     private async Task StartLocal()
     {
         LoginInfo = new LoginInfo { UserId = LocalUser, PlayerName = "Player", UserName = "player" };
         ServerInfo = new ServerInfo { SoloPlayer = LoginInfo };
+        OwnGamesLoading = true;
         await ListLocalGames();
     }
 
@@ -28,6 +32,8 @@ public partial class Client
         _localBots.Clear();
         try { OwnGames = await Browser.ListSoloGames() ?? []; }
         catch (Exception) { await WarnAboutStorage(); }
+        OwnGamesLoading = false;
+        Refresh(nameof(ListLocalGames));
     }
 
     private async Task WarnAboutStorage()

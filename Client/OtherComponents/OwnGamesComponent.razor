@@ -37,7 +37,11 @@
             case OwnGamesComponentState.List:
                 var myGames = Client.OwnGames.OrderByDescending(av => av.LastActivity).ToList();
                 var myScheduledGames = Client.ScheduledGames.Where(info => info.CreatorUserId == Client.UserId).OrderByDescending(av => av.DateTime).ToList();
-                if (!myGames.Any() && !myScheduledGames.Any())
+                if (Client.OwnGamesLoading)
+                {
+                    <div class="lobby-empty lobby-empty-compact"><p>Loading your games…</p></div>
+                }
+                else if (!myGames.Any() && !myScheduledGames.Any())
                 {
                     <div class="lobby-empty lobby-empty-compact">
                         <p>You have no games yet.</p>
@@ -346,6 +350,8 @@
 
     protected override void OnInitialized()
     {
+        // Subscribes to the client's refreshes; without it a loaded games list only shows at the next periodic redraw.
+        base.OnInitialized();
         ScheduleGameAllowedFactionsInPlay = Enumerations.GetValuesExceptDefault(Faction.None).ToList();
     }
 
