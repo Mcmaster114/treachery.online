@@ -19,8 +19,22 @@ html, body {
     background: var(--charcoal);
     color: var(--ivory);
     font-family: "Segoe UI", Calibri, Tahoma, sans-serif;
+    -webkit-user-select: none;
     user-select: none;
+    /* Holding a control shows its info (see the popover script) instead of the iOS copy/save menu. */
+    -webkit-touch-callout: none;
     overflow: hidden;
+}
+
+/* Pinch zoom stays available, but two quick taps are two taps, not a double-tap zoom that swallows the second one. */
+html { touch-action: manipulation; }
+
+img { -webkit-user-drag: none; }
+
+input, textarea, [contenteditable="true"] {
+    -webkit-user-select: text;
+    user-select: text;
+    -webkit-touch-callout: default;
 }
 
 *, *::before, *::after {
@@ -2005,7 +2019,7 @@ button.communications-user:hover { background: rgba(255, 255, 255, 0.045); }
 .communications-mute { display: inline-flex; align-items: center; gap: 6px; color: var(--ivory-muted); font-size: 0.67rem; cursor: pointer; }
 .communications-mute input { margin: 0; }
 .communications-messages { display: flex; flex: 1 1 auto; flex-direction: column; align-items: flex-start; gap: 7px; min-height: 0; padding: 12px 3px; overflow: auto; overscroll-behavior: contain; }
-.communications-message { max-width: min(90%, 640px); padding: 7px 10px; border-left: 3px solid var(--message-accent, var(--brass)); border-radius: 3px 8px 8px 3px; background: rgba(255, 255, 255, 0.045); color: #eee8da; font-size: 0.82rem; line-height: 1.35; overflow-wrap: anywhere; user-select: text; }
+.communications-message { max-width: min(90%, 640px); padding: 7px 10px; border-left: 3px solid var(--message-accent, var(--brass)); border-radius: 3px 8px 8px 3px; background: rgba(255, 255, 255, 0.045); color: #eee8da; font-size: 0.82rem; line-height: 1.35; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
 .communications-composer { flex: 0 0 auto; padding-top: 10px; border-top: 1px solid var(--line); }
 .communications-field-label { display: block; margin-bottom: 5px; color: var(--ivory-muted); font-size: 0.68rem; font-weight: 700; }
 .communications-composer select { margin-bottom: 10px; }

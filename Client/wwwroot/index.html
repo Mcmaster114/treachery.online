@@ -12,7 +12,7 @@
 
     <base href="/" />
 
-    <link rel="stylesheet" href="css/app.css?v=242" />
+    <link rel="stylesheet" href="css/app.css?v=243" />
 
     <link rel="stylesheet" href="Treachery.Client.styles.css?v=190">
 
@@ -213,11 +213,9 @@
             });
         }
 
-        function ShowGamePopover(trigger) {
-            if (!trigger || !trigger.dataset.gamePopover) return;
+        function ShowGamePopover(trigger, content = trigger?.dataset.gamePopover) {
+            if (!trigger || !content) return;
             window.clearTimeout(gamePopoverHideTimer);
-
-            const content = trigger.dataset.gamePopover;
 
             // Re-renders (e.g. every heartbeat) and pointer moves within the trigger must not re-create the open popover:
             // that would replay its entry animation and reload its images, which shows as blinking.
@@ -251,14 +249,92 @@
             activeGamePopoverTrigger = trigger;
         }
 
-        document.addEventListener('pointerover', event => {
+        /*
+         * Touch: a tap only acts, and holding a control for a moment shows its info.
+         * Hover and focus popups are for mouse and keyboard. On a phone they would open on every tap, cover the
+         * next control, and iOS Safari can treat a tap that reveals content as a hover and drop the click.
+         */
+        const longPressDelay = 450;
+        let lastTouchAt = -Infinity;
+        let touchPress = null;
+        let suppressClickUntil = 0;
+
+        function TouchedRecently() {
+            return performance.now() - lastTouchAt < 800;
+        }
+
+        function LongPressTrigger(target) {
+            return target.closest(gamePopoverSelector) || target.closest('img[title]:not([title=""])');
+        }
+
+        function LongPressContent(trigger) {
+            if (trigger.dataset.gamePopover) return trigger.dataset.gamePopover;
+            const text = document.createElement('div');
+            text.textContent = trigger.getAttribute('title');
+            return text.innerHTML;
+        }
+
+        function CancelLongPress() {
+            if (!touchPress) return;
+            window.clearTimeout(touchPress.timer);
+            touchPress = null;
+        }
+
+        document.addEventListener('pointerdown', event => {
+            if (event.pointerType !== 'touch') return;
+            lastTouchAt = performance.now();
+            suppressClickUntil = 0;
+            CancelLongPress();
             if (!(event.target instanceof Element)) return;
+            if (gamePopoverPinned && !activeGamePopoverTrigger?.contains(event.target) && !activeGamePopover?.contains(event.target)) HideGamePopover();
+            const trigger = LongPressTrigger(event.target);
+            if (!trigger) return;
+            touchPress = {
+                id: event.pointerId, x: event.clientX, y: event.clientY,
+                timer: window.setTimeout(() => {
+                    touchPress = null;
+                    if (!trigger.isConnected) return;
+                    HideGamePopover();
+                    ShowGamePopover(trigger, LongPressContent(trigger));
+                    if (activeGamePopoverTrigger !== trigger) return;
+                    gamePopoverPinned = true;
+                    suppressClickUntil = performance.now() + 1500;
+                }, longPressDelay)
+            };
+        }, { capture: true, passive: true });
+
+        document.addEventListener('pointermove', event => {
+            if (touchPress && event.pointerId === touchPress.id && Math.hypot(event.clientX - touchPress.x, event.clientY - touchPress.y) > 10) CancelLongPress();
+        }, { capture: true, passive: true });
+
+        for (const type of ['pointerup', 'pointercancel']) {
+            document.addEventListener(type, event => {
+                if (event.pointerType !== 'touch') return;
+                lastTouchAt = performance.now();
+                CancelLongPress();
+            }, { capture: true, passive: true });
+        }
+
+        // Holding a control shows its info; letting go must not also select it.
+        window.addEventListener('click', event => {
+            if (performance.now() >= suppressClickUntil) return;
+            suppressClickUntil = 0;
+            event.preventDefault();
+            event.stopImmediatePropagation();
+        }, true);
+
+        document.addEventListener('contextmenu', event => {
+            if (TouchedRecently() && event.target instanceof Element && LongPressTrigger(event.target)) event.preventDefault();
+        });
+
+        document.addEventListener('pointerover', event => {
+            if (!(event.target instanceof Element) || event.pointerType === 'touch' || TouchedRecently()) return;
             const trigger = event.target.closest(gamePopoverSelector);
             if (trigger && (!gamePopoverPinned || trigger === activeGamePopoverTrigger)) ShowGamePopover(trigger);
         });
 
         document.addEventListener('pointerout', event => {
-            if (!(event.target instanceof Element)) return;
+            if (!(event.target instanceof Element) || event.pointerType === 'touch') return;
             if (!gamePopoverPinned && event.target.closest(gamePopoverSelector)) {
                 gamePopoverHideTimer = window.setTimeout(HideGamePopover, 120);
             }
@@ -268,7 +344,8 @@
             if (!(event.target instanceof Element)) return;
             const trigger = event.target.closest(gamePopoverSelector);
             if (gamePopoverPinned && trigger !== activeGamePopoverTrigger && !activeGamePopover?.contains(event.target)) HideGamePopover();
-            if (trigger) ShowGamePopover(trigger);
+            // A tap focuses what it touched; only keyboard focus opens the info popup.
+            if (trigger && !TouchedRecently()) ShowGamePopover(trigger);
         });
 
         document.addEventListener('focusout', event => {

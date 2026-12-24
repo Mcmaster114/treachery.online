@@ -123,8 +123,9 @@
 
         ValuesToShow = Values?.ToArray() ?? [];
 
-        if (!ValuesToShow.Contains(Value) && Required)
+        if (!ValuesToShow.Contains(Value) && Required && !Equals(Value, ValuesToShow.FirstOrDefault()))
         {
+            // Only report a real change: with no valid values left, notifying again would re-render forever.
             Value = ValuesToShow.FirstOrDefault();
             await Notify();
         }

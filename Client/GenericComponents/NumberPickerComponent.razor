@@ -90,13 +90,16 @@
     {
         await base.OnParametersSetAsync();
 
+        // If Min ever exceeds Max (e.g. while a panel redraws against a game state that has moved on), settle on Min
+        // instead of alternating between the two bounds, which would re-render the parent forever.
+        var max = Math.Max(Min, Max);
         if (Value < Min)
         {
             await SetValue(Min);
         }
-        else if (Value > Max)
+        else if (Value > max)
         {
-            await SetValue(Max);
+            await SetValue(max);
         }
     }
 

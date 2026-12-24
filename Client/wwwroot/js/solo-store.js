@@ -2,6 +2,8 @@
 window.soloStore = (() => {
     let connection;
     function open() {
+        // Ask the browser not to evict saves when the device runs low on space or the site goes unvisited for a while.
+        if (!connection) navigator.storage?.persist?.().catch(() => {});
         if (!connection) connection = new Promise((resolve, reject) => {
             const request = indexedDB.open("treachery-solo", 1);
             request.onupgradeneeded = () => {

@@ -77,7 +77,11 @@
 
         if (Selected == null && Values != null && !Values.Contains(Value) && Required)
         {
-            Value = Values.FirstOrDefault();
+            // Only report a real change: with no valid values left, notifying again re-renders the parent, which
+            // passes the same empty values back here, and the two would re-render each other forever.
+            var first = Values.FirstOrDefault();
+            if (Equals(Value, first)) return;
+            Value = first;
             await Notify();
         }
     }

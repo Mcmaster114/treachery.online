@@ -88,6 +88,9 @@ public partial class Client
 
     private async Task<string?> SubmitLocal(GameEvent action, bool host)
     {
+        // The player's moves come from a tap. Let Blazor finish redrawing the tapped panel against the current game
+        // first, as it does when a server applies the move: drawn against the next state, the panel's choices are gone.
+        if (host) await Task.Yield();
         if (!InGame) return "Not in game";
         action.Initialize(Game);
         action.Time = DateTimeOffset.Now;

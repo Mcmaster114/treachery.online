@@ -14,7 +14,7 @@ public sealed class BotGeneratedComponentSmokeTests
             .Returns(Task.FromResult<string?>(null));
 
         var component = test.RenderContext.Render<StormDialledComponent>();
-        var confirm = component.FindAll("button").Single();
+        var confirm = component.FindAll("button.ui-btn-confirm").Single();
         Assert.IsFalse(confirm.HasAttribute("disabled"), confirm.ParentElement?.GetAttribute("title"));
 
         confirm.Click();
@@ -22,6 +22,28 @@ public sealed class BotGeneratedComponentSmokeTests
         Assert.IsNotNull(submitted);
         Assert.AreEqual(player.Faction, submitted.Initiator);
         Assert.IsNull(submitted.Validate());
+    }
+
+    [TestMethod]
+    // Not cooperative: a regression is an endless synchronous render loop, which no cancellation token can stop.
+    [Timeout(20_000)]
+    public void PanelRedrawnAfterItsMoveWasAppliedSettlesInsteadOfLooping()
+    {
+        // Single-player games apply a move as soon as it is requested, so the panel that requested it redraws once
+        // against a game in which its own choices no longer exist.
+        var (game, player) = FindScenario<SkillAssigned>();
+        using var test = new ComponentTestContext(game, player.Faction);
+        test.Client.RequestGameEvent(Arg.Any<SkillAssigned>()).Returns(call =>
+        {
+            Assert.IsNull(call.Arg<SkillAssigned>().Execute(true, true));
+            return Task.FromResult<string?>(null);
+        });
+
+        var component = test.RenderContext.Render<SkillAssignedComponent>();
+        component.FindAll("button.ui-btn-confirm").Single().Click();
+
+        Assert.IsFalse(SkillAssigned.ValidSkills(player).Any());
+        component.Render();
     }
 
     [TestMethod]
