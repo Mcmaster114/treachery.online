@@ -7,7 +7,6 @@ namespace Treachery.Server;
 
 public sealed class GameServerStartupService(
     IServiceScopeFactory serviceScopeFactory,
-    DbContextOptions<TreacheryContext> dbContextOptions,
     IConfiguration configuration,
     GameInfoSummaryCache gameInfoSummaryCache,
     ILogger<GameHub> gameHubLogger,
@@ -47,6 +46,7 @@ public sealed class GameServerStartupService(
             logger.LogWarning(ex, "Unable to delete duplicate error-log entries; continuing startup.");
         }
 
+        var dbContextOptions = scope.ServiceProvider.GetRequiredService<DbContextOptions<TreacheryContext>>();
         await GameHub.RestoreGamesAndUserCache(
             dbContextOptions, configuration, gameInfoSummaryCache, gameHubLogger);
     }
