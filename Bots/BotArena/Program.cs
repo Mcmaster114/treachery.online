@@ -13,7 +13,10 @@ var turns = args.Length > 2 ? int.Parse(args[2]) : 10;
 var candidateSeats = args.Length > 3 ? int.Parse(args[3]) : 3;
 var players = args.Length > 4 ? int.Parse(args[4]) : 6;
 var seed = args.Length > 5 ? int.Parse(args[5]) : 7919;
-if (candidateSeats * 2 != players) Console.WriteLine("Note: seat swapping is only exact when candidate seats are half the players.");
+// Games come in groups with the same seed and factions, in which the candidate gets every seat equally often: with 3 of 6 seats a
+// group is two games with the seats swapped. That cancels how strong the factions are, so groups are what the error bars are based on.
+var groupSize = players / (int)System.Numerics.BigInteger.GreatestCommonDivisor(players, candidateSeats);
+games = (games + groupSize - 1) / groupSize * groupSize;
 
 // ARENA_CANDIDATE / ARENA_BASELINE: "basic", or "stronger" with an optional ":feature,feature" list (default: StrongerBot's defaults),
 // optionally followed by "|Parameter=+n;Parameter=*x" changes to the bot parameters of every faction.
@@ -39,12 +42,12 @@ var byFactionBasic = new Dictionary<Faction, (double Share, int Seats)>();
 var methods = new Dictionary<WinMethod, int>();
 var endTurns = new Dictionary<int, int>();
 var winnerCounts = new Dictionary<int, int>();
+var gameShares = Enumerable.Repeat(double.NaN, games).ToArray();
 var stopwatch = Stopwatch.StartNew();
 
 Parallel.For(0, games, new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount }, i =>
 {
-    // Games come in pairs with the same seed and factions; the second swaps candidate and basic seats.
-    var random = new Random(HashCode.Combine(i / 2, seed));
+    var random = new Random(HashCode.Combine(i / groupSize, seed));
     var game = new Game();
     new EstablishPlayers(game, Faction.None)
     {
@@ -61,7 +64,7 @@ Parallel.For(0, games, new ParallelOptions { MaxDegreeOfParallelism = Environmen
     }.Execute(false, true);
 
     var shuffled = game.Players.OrderBy(_ => random.Next()).ToList();
-    var candidates = (i % 2 == 0 ? shuffled.Take(candidateSeats) : shuffled.Skip(players - candidateSeats)).ToHashSet();
+    var candidates = Enumerable.Range(0, candidateSeats).Select(c => shuffled[(i % groupSize * candidateSeats + c) % players]).ToHashSet();
     var bots = game.Players.ToDictionary(p => p, p => candidates.Contains(p) ? CreateBot(game, p, candidateSpec) : CreateBot(game, p, baselineSpec));
 
     var maxEvents = 60 * players * (turns + 2);
@@ -85,6 +88,7 @@ Parallel.For(0, games, new ParallelOptions { MaxDegreeOfParallelism = Environmen
             return;
         }
         played++;
+        gameShares[i] = game.Players.Where(candidates.Contains).Sum(p => game.Winners.Contains(p) ? 1.0 / game.Winners.Count : 0);
         expectedShare += (double)candidateSeats / players;
         methods[game.WinMethod] = methods.GetValueOrDefault(game.WinMethod) + 1;
         endTurns[game.CurrentTurn] = endTurns.GetValueOrDefault(game.CurrentTurn) + 1;
@@ -103,10 +107,15 @@ Parallel.For(0, games, new ParallelOptions { MaxDegreeOfParallelism = Environmen
 var seconds = stopwatch.Elapsed.TotalSeconds;
 var perSeatCandidate = candidateShare / Math.Max(1, played * candidateSeats);
 var perSeatBasic = (played - candidateShare) / Math.Max(1, played * (players - candidateSeats));
-// Standard error of the candidate's share per game (bounded by a 0..1 share per game).
-var sePerSeat = Math.Sqrt(0.25 / Math.Max(1, played)) / candidateSeats;
+// Standard error of the candidate's win rate per seat, from the spread between complete groups of games.
+var groups = gameShares.Chunk(groupSize).Where(g => !g.Any(double.IsNaN)).Select(g => g.Average() / candidateSeats).ToList();
+var mean = groups.DefaultIfEmpty(0).Average();
+var sePerSeat = groups.Count < 2 ? double.NaN : Math.Sqrt(groups.Sum(g => (g - mean) * (g - mean)) / (groups.Count - 1) / groups.Count);
+// Every point the candidate's seats gain, the other seats lose, so the gap between them moves by this factor.
+var gapFactor = 1 + (double)candidateSeats / (players - candidateSeats);
+var gap = (perSeatCandidate - perSeatBasic) * 100;
 Console.WriteLine($"{ruleset}, {players} players, {turns} turns, {candidateSeats} candidate seats: {played} games ({aborted} aborted) in {seconds:F0}s");
-Console.WriteLine($"Win rate per seat: candidate {perSeatCandidate:P1} vs basic {perSeatBasic:P1} (fair {1.0 / players:P1}; candidate ±{2 * sePerSeat:P1} at 2σ)");
+Console.WriteLine($"Win rate per seat: candidate {perSeatCandidate:P2} vs baseline {perSeatBasic:P2}; gap {gap:+0.00;-0.00} ± {200 * sePerSeat * gapFactor:F2} points (2σ), z = {(perSeatCandidate - 1.0 / players) / sePerSeat:+0.0;-0.0}");
 Console.WriteLine($"Candidate share of wins: {candidateShare / Math.Max(1, played):P1} (expected {expectedShare / Math.Max(1, played):P1})");
 Console.WriteLine($"Invalid decisions: candidate {candidateInvalid}, basic {basicInvalid}; exceptions: candidate {candidateErrors}, basic {basicErrors}");
 Console.WriteLine($"Forfeit deals: {DealCheck.Accepted} accepted; battles under them: {DealCheck.Battles}, plans breaking them: {DealCheck.Broken}");
@@ -142,6 +151,9 @@ static BasicBot CreateBot(Game game, Player player, string spec)
     {
         "basic" => new BasicBot(game, player, parameters),
         "stronger" => new StrongerBot(game, player, parameters, kind.Length > 1 ? kind[1].Split(',', StringSplitOptions.RemoveEmptyEntries).ToHashSet() : null),
+        // Any other bot class in this program, for trying out ideas.
+        var name when Type.GetType(name) is { } type && type.IsSubclassOf(typeof(StrongerBot)) => (BasicBot)Activator.CreateInstance(type, game, player, parameters,
+            kind.Length > 1 ? kind[1].Split(',', StringSplitOptions.RemoveEmptyEntries).ToHashSet() : null)!,
         _ => throw new ArgumentException($"Unknown bot {spec}")
     };
 }

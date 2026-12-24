@@ -107,7 +107,10 @@
                 <div class="lobby-section-title">Bots</div>
                 <div class="setup-bots">
                     <div class="setup-bots-type">
-                        <RadioComponent @bind-Value="@AdvancedBots" Values="@AvailableBotTypes" ValueLabels="@AvailableBotTypeLabels" ValueTitles="@AvailableBotTypeTooltips"/>
+                        @if (Client is not Treachery.Client.Client { Standalone: true })
+                        {
+                            <RadioComponent @bind-Value="@AdvancedBots" Values="@AvailableBotTypes" ValueLabels="@AvailableBotTypeLabels" ValueTitles="@AvailableBotTypeTooltips"/>
+                        }
                         @if (AdvancedBotsAvailable)
                         {
                             <aside class="setup-bots-info" aria-label="About Advanced Bots">

@@ -264,6 +264,9 @@ public partial class BasicBot(Game game, Player player, BotParameters param) : I
                         action.GetMessage()?.ToString() ?? string.Empty,
                         error.ToString(),
                         CaptureGameStateOnInvalidDecision ? GameState.GetStateAsString(Game) : string.Empty));
+
+                    // Give the bot's other options in this stage a chance instead of doing nothing.
+                    action = null;
                 }
                 else
                 {

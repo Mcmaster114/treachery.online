@@ -8,6 +8,7 @@
  */
 
 using System.IO;
+using System.Text;
 
 namespace Treachery.Shared;
 
@@ -39,5 +40,33 @@ public class GameState
     private static string FixGameStateString(string state)
     {
         return state.Replace("Treachery.online", "Treachery");
+    }
+}
+
+/// <summary>
+/// Turns a game into the same text as <see cref="GameState.GetStateAsString"/>, but remembers the text of earlier events.
+/// For a game that is saved after every event, this makes each save cost as much as one event instead of the whole game so far.
+/// </summary>
+public class GameStateWriter
+{
+    private readonly List<(GameEvent Event, string Text)> _written = [];
+
+    public string GetStateAsString(Game g)
+    {
+        // Undo takes events away and loading replaces them all, so keep only what is still the start of this game's history.
+        var unchanged = 0;
+        while (unchanged < _written.Count && unchanged < g.History.Count && ReferenceEquals(_written[unchanged].Event, g.History[unchanged])) unchanged++;
+        _written.RemoveRange(unchanged, _written.Count - unchanged);
+
+        foreach (var e in g.History.Skip(unchanged)) _written.Add((e, Utilities.Serialize<GameEvent>(e)));
+
+        var result = new StringBuilder($"{{\"{nameof(GameState.Version)}\":{g.Version},\"{nameof(GameState._events)}\":[", _written.Sum(w => w.Text.Length + 1) + 64);
+        for (var i = 0; i < _written.Count; i++)
+        {
+            if (i > 0) result.Append(',');
+            result.Append(_written[i].Text);
+        }
+
+        return result.Append("]}").ToString();
     }
 }

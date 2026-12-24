@@ -12,6 +12,7 @@ namespace Treachery.Bots;
 /// <summary>
 /// Deals to forfeit a battle (DealType.ForfeitBattle). The game does not enforce them, so both sides play by them:
 /// the loser plays its lowest leader with no weapon, defense or dial; the winner uses no weapons, defenses, traitors or captures.
+/// A player who breaks one gets no further deals of this kind.
 /// </summary>
 public partial class StrongerBot
 {
@@ -24,28 +25,32 @@ public partial class StrongerBot
     #region Honouring deals
 
     /// <summary>The forfeit deal between me and my opponent that covers the battle in this territory, if any.</summary>
-    protected Deal? ForfeitDealFor(Territory? territory, Player? opponent)
+    protected Deal? ForfeitDealFor(Territory? territory, Player? opponent) => ForfeitDealBetween(territory, Faction, opponent?.Faction);
+
+    private Deal? ForfeitDealBetween(Territory? territory, Faction one, Faction? other)
     {
-        if (territory == null || opponent == null) return null;
+        if (territory == null || other == null) return null;
 
         return Game.Deals.FirstOrDefault(deal =>
             deal.Type == DealType.ForfeitBattle &&
             deal.GetParameter1<Territory>(Game) == territory &&
-            ((deal.BoundFaction == Faction && deal.ConsumingFaction == opponent.Faction) ||
-             (deal.ConsumingFaction == Faction && deal.BoundFaction == opponent.Faction)) &&
-            deal.ForfeitBattleLoser() is { } loser && (loser == Faction || loser == opponent.Faction));
+            ((deal.BoundFaction == one && deal.ConsumingFaction == other) ||
+             (deal.ConsumingFaction == one && deal.BoundFaction == other)) &&
+            deal.ForfeitBattleLoser() is { } loser && (loser == one || loser == other));
     }
+
+    /// <summary>Whether the current battle, mine or my ally's, is covered by a forfeit deal between its two sides.</summary>
+    private bool CurrentBattleIsAgreed => Game.CurrentBattle is { } battle && ForfeitDealBetween(battle.Territory, battle.Aggressor, battle.Defender) != null;
 
     private Deal? CurrentForfeitDeal => ForfeitDealFor(Game.CurrentBattle?.Territory, Game.CurrentBattle?.OpponentOf(Player));
 
     private bool IForfeitCurrentBattle => CurrentForfeitDeal?.ForfeitBattleLoser() == Faction;
 
-    private bool OpponentForfeitsCurrentBattle => CurrentForfeitDeal is { } deal && deal.ForfeitBattleLoser() != Faction;
-
     protected override Battle DetermineBattlePlan(bool includeLeaderInFrontOfShield)
     {
         var plan = base.DetermineBattlePlan(includeLeaderInFrontOfShield);
-        if (!HandlesDeals || CurrentForfeitDeal == null) return plan;
+        if (!HandlesDeals || CurrentForfeitDeal == null)
+            return Uses("plan-battles") && !includeLeaderInFrontOfShield ? BestPlanOnAverage(plan) : plan;
 
         var agreed = IForfeitCurrentBattle ? ForfeitingPlan() : WinningPlanAgainstForfeit(plan);
         var error = agreed.Validate();
@@ -74,12 +79,18 @@ public partial class StrongerBot
     /// <summary>My usual leader without weapon or defense, dialling only what beats the opponent's lowest leader.</summary>
     private Battle WinningPlanAgainstForfeit(Battle usual)
     {
-        var opponent = Require(Game.CurrentBattle?.OpponentOf(Player));
-        var opponentHero = HeroesForBattle(Game, opponent, false).Where(h => h is not TreacheryCard).LowestOrDefault(h => h.Value);
+        var battle = Require(Game.CurrentBattle);
+        var territory = Require(battle.Territory);
+        var opponent = Require(battle.OpponentOf(Player));
         var heroes = HeroesForBattle(Game, Player, false).ToList();
         var hero = usual.Hero != null && heroes.Contains(usual.Hero) ? usual.Hero : heroes.HighestOrDefault(h => h.Value);
-        var toBeat = opponentHero?.ValueInCombatAgainst(hero) ?? 0;
-        var heroStrength = hero?.ValueInCombatAgainst(opponentHero) ?? 0;
+
+        var opponentPlan = new Battle(Game, opponent.Faction)
+        {
+            Hero = HeroesForBattle(Game, opponent, false).Where(h => h is not TreacheryCard).LowestOrDefault(h => h.Value),
+            Weapon = null,
+            Defense = null
+        };
 
         var plan = new Battle(Game, Faction)
         {
@@ -90,14 +101,14 @@ public partial class StrongerBot
             BankerBonus = 0
         };
 
-        // Add forces until my total beats theirs (the aggressor wins a tie), paying for them while I can.
-        var aggressor = Game.CurrentBattle!.Initiator == Faction;
+        // Add forces until the game's own calculation has me winning, paying for them while I can.
+        var iAmAggressor = battle.Aggressor == Faction;
         var normalLeft = Battle.MaxForces(Game, Player, false);
         var specialLeft = Battle.MaxForces(Game, Player, true);
         var mustPay = Battle.MustPayForAnyForcesInBattle(Game, Player);
-        bool Beats() => heroStrength + plan.Dial(Game, opponent.Faction) > toBeat || (aggressor && heroStrength + plan.Dial(Game, opponent.Faction) >= toBeat);
+        bool Wins() => Battle.DetermineBattleOutcome(iAmAggressor ? plan : opponentPlan, iAmAggressor ? opponentPlan : plan, territory, Game).Winner == Player;
 
-        while (!Beats() && normalLeft + specialLeft > 0)
+        while (!Wins() && normalLeft + specialLeft > 0)
         {
             var special = specialLeft > 0;
             if (special) { plan.SpecialForces++; specialLeft--; }
@@ -108,7 +119,7 @@ public partial class StrongerBot
             else { plan.Forces--; plan.ForcesAtHalfStrength++; }
         }
 
-        return Beats() ? plan : WithoutCards(usual);
+        return Wins() ? plan : WithoutCards(usual);
     }
 
     /// <summary>A copy of the plan without cards; the original must stay valid in case a Voice requires a card.</summary>
@@ -129,12 +140,13 @@ public partial class StrongerBot
     };
 
     /// <summary>A Voice could force cards into a battle that is to be fought without them.</summary>
-    protected override Voice? DetermineVoice() => HandlesDeals && CurrentForfeitDeal != null ? null : base.DetermineVoice();
+    protected override Voice? DetermineVoice() => HandlesDeals && CurrentBattleIsAgreed ? null : base.DetermineVoice();
 
+    /// <summary>Calling a traitor would overturn the agreed result, whichever side I'm on.</summary>
     protected override TreacheryCalled? DetermineTreacheryCalled()
     {
         var call = base.DetermineTreacheryCalled();
-        if (call is { TraitorCalled: true } && HandlesDeals && OpponentForfeitsCurrentBattle)
+        if (call is { TraitorCalled: true } && HandlesDeals && CurrentBattleIsAgreed)
             return new TreacheryCalled(Game, Faction) { TraitorCalled = false };
 
         return call;
@@ -148,6 +160,90 @@ public partial class StrongerBot
             return new Captured(Game, Faction) { Passed = true };
 
         return base.DetermineCaptured();
+    }
+
+    #endregion
+
+    #region Deal breakers
+
+    private int _breakersKnownUntil = -1;
+    private readonly HashSet<Faction> _dealBreakers = [];
+
+    /// <summary>
+    /// Whether a player broke a forfeit deal earlier in this game. This is read from the game's history, so it holds after resuming a saved game or undoing.
+    /// </summary>
+    private bool BreaksForfeitDeals(Player player)
+    {
+        if (_breakersKnownUntil != Game.History.Count)
+        {
+            _breakersKnownUntil = Game.History.Count;
+            _dealBreakers.Clear();
+            _dealBreakers.UnionWith(ForfeitDealBreakers(Game));
+        }
+
+        return _dealBreakers.Contains(player.Faction);
+    }
+
+    /// <summary>The players that fought, played cards or called a traitor in a battle in which they had agreed not to.</summary>
+    public static HashSet<Faction> ForfeitDealBreakers(Game game)
+    {
+        var result = new HashSet<Faction>();
+        if (!game.History.Any(e => e is DealAccepted { Type: DealType.ForfeitBattle })) return result;
+
+        var deals = new List<DealAccepted>();
+        var shippedThisTurn = new HashSet<Faction>();
+        DealAccepted? current = null;
+        var cardsForcedByVoice = false;
+        var suspects = new HashSet<Faction>();
+        bool IsParty(GameEvent e) => current != null && (e.Initiator == current.Initiator || e.Initiator == current.BoundFaction);
+
+        foreach (var e in game.History)
+        {
+            switch (e)
+            {
+                // Every player ships (or passes) once each turn, so a second time means that a new turn has begun and these deals are over.
+                case Shipment when !shippedThisTurn.Add(e.Initiator):
+                    shippedThisTurn = [e.Initiator];
+                    deals.Clear();
+                    break;
+
+                case DealAccepted { Type: DealType.ForfeitBattle } deal:
+                    deals.Add(deal);
+                    break;
+
+                case BattleInitiated battle:
+                    result.UnionWith(suspects);
+                    suspects.Clear();
+                    cardsForcedByVoice = false;
+                    current = deals.FirstOrDefault(d =>
+                        Deal.GetParameter1<Territory>(game, d.Type, d.DealParameter1 ?? "") == battle.Territory &&
+                        ((d.Initiator == battle.Initiator && d.BoundFaction == battle.Target) || (d.Initiator == battle.Target && d.BoundFaction == battle.Initiator)));
+                    break;
+
+                case Voice { Passed: false, Must: true }:
+                    cardsForcedByVoice = true;
+                    break;
+
+                case Battle plan when IsParty(plan):
+                    // Throwing away a worthless card harms nobody.
+                    var playsCards = !cardsForcedByVoice && (plan.Weapon is { IsUseless: false } || plan.Defense is { IsUseless: false });
+                    var fightsOn = Deal.ForfeitBattleLoser(current!.DealParameter2) == plan.Initiator && (plan.TotalForces > 0 || plan.Messiah);
+                    if (playsCards || fightsOn) suspects.Add(plan.Initiator);
+                    break;
+
+                // A plan that is taken back does not count.
+                case BattleRevision when IsParty(e):
+                    suspects.Remove(e.Initiator);
+                    break;
+
+                case TreacheryCalled { TraitorCalled: true } when IsParty(e):
+                    result.Add(e.Initiator);
+                    break;
+            }
+        }
+
+        result.UnionWith(suspects);
+        return result;
     }
 
     #endregion
@@ -173,7 +269,7 @@ public partial class StrongerBot
         var loser = Deal.ForfeitBattleLoser(offer.DealParameter2);
         var offerer = Game.GetPlayer(offer.Initiator);
         if (territory == null || offerer == null || (loser != Faction && loser != offer.Initiator)) return false;
-        if (!BattleIsComing(territory, offerer) || ForfeitDealFor(territory, offerer) != null) return false;
+        if (!BattleIsComing(territory, offerer) || ForfeitDealFor(territory, offerer) != null || BreaksForfeitDeals(offerer)) return false;
 
         var shortage = ExpectedDialShortage(territory, offerer);
         var spice = offer.Benefit - offer.Price;
@@ -206,11 +302,11 @@ public partial class StrongerBot
         };
     }
 
-    /// <summary>Whether my opponent and I both have forces in the territory and its battle is still to come this turn.</summary>
+    /// <summary>Whether my opponent and I are to fight in the territory this turn, and that battle has not started yet.</summary>
     private bool BattleIsComing(Territory territory, Player opponent) =>
         Game.CurrentMainPhase <= MainPhase.Battle &&
-        Player.AnyForcesIn(territory) > 0 && opponent.AnyForcesIn(territory) > 0 &&
-        Game.CurrentBattle?.Territory != territory;
+        Game.CurrentBattle?.Territory != territory &&
+        Battle.BattlesToBeFought(Game, Player).Any(fight => fight.Territory == territory && fight.Faction == opponent.Faction);
 
     /// <summary>How far my strongest dial in the territory falls short of what I'd need to beat the opponent there (negative: to spare).</summary>
     private float ExpectedDialShortage(Territory territory, Player opponent)
@@ -237,26 +333,24 @@ public partial class StrongerBot
         if (LastTurn || Game.CurrentMainPhase != MainPhase.Battle || Game.Applicable(Rule.DisableResourceTransfers)) return null;
         if (Game.DealOffers.Any(o => o.Initiator == Faction && o.Type == DealType.ForfeitBattle)) return null;
 
-        foreach (var opponent in Opponents)
+        foreach (var fight in Battle.BattlesToBeFought(Game, Player))
         {
-            foreach (var territory in Player.OccupiedLocations.Select(l => l.Territory).Distinct())
-            {
-                if (!BattleIsComing(territory, opponent) || ForfeitDealFor(territory, opponent) != null) continue;
-                if (territory.IsStronghold && Game.NumberOfVictoryPoints(opponent, true) >= Game.ThresholdForWin(opponent)) continue;
-                if (ExpectedDialShortage(territory, opponent) <= 4) continue;
-                if (opponent.Resources < 2) continue;
+            var territory = fight.Territory;
+            if (Game.GetPlayer(fight.Faction) is not { } opponent || Game.CurrentBattle?.Territory == territory) continue;
+            if (ForfeitDealFor(territory, opponent) != null || opponent.Resources < 2 || BreaksForfeitDeals(opponent)) continue;
+            if (territory.IsStronghold && Game.NumberOfVictoryPoints(opponent, true) >= Game.ThresholdForWin(opponent)) continue;
+            if (ExpectedDialShortage(territory, opponent) <= 4) continue;
 
-                return new DealOffered(Game, Faction)
-                {
-                    To = [opponent.Faction],
-                    Type = DealType.ForfeitBattle,
-                    DealParameter1 = territory.Id.ToString(),
-                    DealParameter2 = Faction.ToString(),
-                    Price = Math.Min(opponent.Resources / 2, 2 + (int)(ValueOfForce * Player.AnyForcesIn(territory) / 2)),
-                    EndPhase = Phase.TurnConcluded,
-                    Text = ""
-                };
-            }
+            return new DealOffered(Game, Faction)
+            {
+                To = [opponent.Faction],
+                Type = DealType.ForfeitBattle,
+                DealParameter1 = territory.Id.ToString(),
+                DealParameter2 = Faction.ToString(),
+                Price = Math.Min(opponent.Resources / 2, 2 + (int)(ValueOfForce * Player.AnyForcesIn(territory) / 2)),
+                EndPhase = Phase.TurnConcluded,
+                Text = ""
+            };
         }
 
         return null;

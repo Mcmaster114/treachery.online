@@ -39,7 +39,10 @@ public partial class Game
 
     public bool HasAdvancedBots => Applicable(Rule.AdvancedBots);
 
-    public string BotName => HasAdvancedBots ? "Advanced Bot" : "Basic Bot";
+    /// <summary>What bots are called unless they are Advanced Bots. The solo app has only one kind, so it just says "Bot".</summary>
+    public static string StandardBotName { get; set; } = "Basic Bot";
+
+    public string BotName => HasAdvancedBots ? "Advanced Bot" : StandardBotName;
     
     public Player? GetPlayerByUserId(int? userId) => userId is null ? null : GetPlayerBySeat(SeatOf(userId.Value));
 

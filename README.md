@@ -13,9 +13,15 @@ python3 Client/package-solo.py /tmp/solo/wwwroot /tmp/solo-site
 
 Serve the contents of `/tmp/solo-site` from any web server. To serve it from a sub-path, pass that path to the packaging script, for example `--base-path /games/treachery/`.
 
-The solo build's opponents are `StrongerBot`s (`Bots/Treachery.Bots/Stronger`): Basic Bots that choose allies by how strong they are likely to be, take more risks when one stronghold short of winning, and offer, accept and keep deals to forfeit a battle. The server still uses Basic Bots.
+The solo build's opponents are `StrongerBot`s (`Bots/Treachery.Bots/Stronger`), which improve on Basic Bots in these ways:
 
-To check whether a bot change helps, let it play Basic Bots in the arena, which swaps seats between pairs of games. Small differences need thousands of games.
+- They score their battle plans against two dozen plans you are likely to have, instead of preparing only for the worst case. They use your leaders, forces, spice, number of cards and any cards they have seen, never your hidden cards or plan.
+- They send forces to the planet instead of keeping them home, choose allies by how strong they are likely to be, and take more risks when one stronghold short of winning.
+- They offer, accept and keep deals to forfeit a battle. If you break such a deal, they won't make another with you in that game.
+
+The server still uses Basic Bots.
+
+To check whether a bot change helps, let it play Basic Bots in the arena. Each seed is played several times with the seats swapped, and the result comes with an error margin. Small differences need thousands of games.
 
 ```
 dotnet run --project Bots/BotArena -c Release -- 4000

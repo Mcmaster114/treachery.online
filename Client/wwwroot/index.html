@@ -298,7 +298,7 @@
                     ShowGamePopover(trigger, LongPressContent(trigger));
                     if (activeGamePopoverTrigger !== trigger) return;
                     gamePopoverPinned = true;
-                    suppressClickUntil = performance.now() + 1500;
+                    suppressClickUntil = Infinity;
                 }, longPressDelay)
             };
         }, { capture: true, passive: true });
@@ -312,6 +312,8 @@
                 if (event.pointerType !== 'touch') return;
                 lastTouchAt = performance.now();
                 CancelLongPress();
+                // However long the control was held, only the click that letting go causes is to be ignored.
+                if (suppressClickUntil === Infinity) suppressClickUntil = lastTouchAt + 500;
             }, { capture: true, passive: true });
         }
 

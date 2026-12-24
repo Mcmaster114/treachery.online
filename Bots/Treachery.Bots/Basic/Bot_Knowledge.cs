@@ -82,11 +82,17 @@ public partial class BasicBot
 
     #region CardKnowledge
 
-    protected static List<TreacheryCard> CardsUnknownToPlayer(Game game, Player player) 
-        => TreacheryCardManager.GetCardsInPlay(game).Where(c => !game.KnownCards(player).Contains(c)).ToList();
+    protected static List<TreacheryCard> CardsUnknownToPlayer(Game game, Player player)
+    {
+        var known = game.KnownCards(player).ToHashSet();
+        return TreacheryCardManager.GetCardsInPlay(game).Where(c => !known.Contains(c)).ToList();
+    }
 
     protected static List<TreacheryCard> OpponentCardsUnknownToPlayer(Game game, Player player, Player opponent) 
-        => opponent.TreacheryCards.Where(c => !game.KnownCards(player).Contains(c)).ToList();
+    {
+        var known = game.KnownCards(player).ToHashSet();
+        return opponent.TreacheryCards.Where(c => !known.Contains(c)).ToList();
+    }
 
     protected static bool IsKnownTo(Game game, Player player, TreacheryCard card) 
         => game.KnownCards(player).Contains(card);

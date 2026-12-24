@@ -45,4 +45,11 @@ public partial class StrongerBot
 
         if (attack != null) DoShipment(ShipmentDecision.AttackWeakStronghold, attack, true, true);
     }
+
+    /// <summary>
+    /// BasicBot cancels a shipment that would leave few forces on its homeworld, and then often ships nothing at all.
+    /// Forces win games on the planet, not at home.
+    /// </summary>
+    protected override bool WillLeaveMyHomeDefenseless(int shippedAmountOfForces, int shippedAmountOfSpecialForces) =>
+        !Uses("ship-all") && base.WillLeaveMyHomeDefenseless(shippedAmountOfForces, shippedAmountOfSpecialForces);
 }

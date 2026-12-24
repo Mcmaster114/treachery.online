@@ -157,4 +157,258 @@ public sealed class StrongerBotTests
 
         Assert.IsGreaterThan(5, checkedOffers);
     }
+
+    [TestMethod]
+    public void OnlyMakesDealsAboutBattlesThatWillBeFought()
+    {
+        var offers = 0;
+        for (var seed = 41; seed < 49; seed++)
+        {
+            var game = NewGame(seed);
+            Play(game, BotsFor(game), beforeExecution: e =>
+            {
+                if (e is not DealOffered { Type: DealType.ForfeitBattle, Cancel: false } offer) return;
+                offers++;
+                var territory = Deal.GetParameter1<Territory>(game, offer.Type, offer.DealParameter1!);
+                Assert.IsTrue(Battle.BattlesToBeFought(game, offer.Player).Any(f => f.Territory == territory && offer.To.Contains(f.Faction)),
+                    $"{offer.Initiator} offers to forfeit a battle against {offer.To[0]} in {territory} that will not take place");
+            });
+        }
+
+        Assert.IsGreaterThan(5, offers);
+    }
+
+    [TestMethod]
+    public void NeverCallsATraitorInABattleThatIsAgreed()
+    {
+        var agreedBattles = 0;
+        for (var seed = 51; seed < 57; seed++)
+        {
+            var game = NewGame(seed);
+            var bots = BotsFor(game);
+            Play(game, bots,
+                () =>
+                {
+                    if (UpcomingBattle(game) is not { } battle || game.Deals.Any(d => d.Type == DealType.ForfeitBattle)) return;
+                    var offer = ForfeitOffer(game, battle.A, battle.B, battle.Territory, battle.A.Faction);
+                    Assert.IsNull(offer.Execute(true, true));
+                    Assert.IsNull(offer.Acceptance(battle.B.Faction).Execute(true, true));
+                },
+                e =>
+                {
+                    if (e is not TreacheryCalled call || game.CurrentBattle is not { } battle) return;
+                    if (!game.Deals.Any(d => d.Type == DealType.ForfeitBattle && d.GetParameter1<Territory>(game) == battle.Territory &&
+                                             new[] { d.BoundFaction, d.ConsumingFaction }.Order().SequenceEqual(new[] { battle.Aggressor, battle.Defender }.Order()))) return;
+
+                    // Make every leader in this battle a traitor to the one deciding, so only the deal keeps it from calling.
+                    agreedBattles++;
+                    var opponentHero = game.CurrentBattle.PlanOfOpponent(call.Player)?.Hero;
+                    if (opponentHero != null) call.Player.Traitors.Add(opponentHero);
+                    var decision = bots[call.Player].DetermineHighestPriorityInPhaseAction([typeof(TreacheryCalled)]) ??
+                                   bots[call.Player].DetermineHighPriorityInPhaseAction([typeof(TreacheryCalled)]) ??
+                                   bots[call.Player].DetermineMiddlePriorityInPhaseAction([typeof(TreacheryCalled)]) ??
+                                   bots[call.Player].DetermineLowPriorityInPhaseAction([typeof(TreacheryCalled)]);
+                    if (opponentHero != null) call.Player.Traitors.Remove(opponentHero);
+                    Assert.IsFalse((decision as TreacheryCalled)?.TraitorCalled ?? false, $"{call.Initiator} calls a traitor under a deal");
+                    Assert.IsFalse(call.TraitorCalled);
+                });
+        }
+
+        Assert.IsGreaterThan(5, agreedBattles);
+    }
+
+    [TestMethod]
+    public void RemembersWhoBrokeADealAndRefusesToDealWithThemAgain()
+    {
+        var (broken, refused) = (0, 0);
+        for (var seed = 61; seed < 67; seed++)
+        {
+            var game = NewGame(seed);
+            var bots = BotsFor(game);
+
+            // One player acts in bad faith: it agrees to forfeit and then plays a normal battle plan, like a bot that knows nothing of deals.
+            Faction? cheater = null;
+            Play(game, bots, () =>
+            {
+                if (UpcomingBattle(game) is not { } battle || game.Deals.Any(d => d.Type == DealType.ForfeitBattle)) return;
+
+                if (cheater == null)
+                {
+                    cheater = battle.A.Faction;
+                    bots[battle.A] = new StrongerBot(game, battle.A, BotParameters.GetDefaultParameters(battle.A.Faction), new HashSet<string>());
+                    var offer = ForfeitOffer(game, battle.A, battle.B, battle.Territory, battle.A.Faction);
+                    Assert.IsNull(offer.Execute(true, true));
+                    Assert.IsNull(offer.Acceptance(battle.B.Faction).Execute(true, true));
+                    return;
+                }
+
+                var breakers = StrongerBot.ForfeitDealBreakers(game);
+                Assert.IsTrue(breakers.All(f => f == cheater), "Only the cheater can be to blame: " + string.Join(", ", breakers));
+                if (!breakers.Contains(battle.A.Faction) || battle.A.Resources < 1 || game.EconomicsStatus == BrownEconomicsStatus.Double) return;
+
+                var otherOffers = game.DealOffers.ToList();
+                game.DealOffers.Clear();
+                Assert.IsNull(ForfeitOffer(game, battle.A, battle.B, battle.Territory, battle.A.Faction, benefit: 1).Execute(true, true));
+                Assert.IsNull(bots[battle.B].DetermineMiddlePriorityInPhaseAction([typeof(DealAccepted)]), "Accepts another promise from a player who broke one");
+                game.DealOffers.Clear();
+                game.DealOffers.AddRange(otherOffers);
+                refused++;
+            });
+
+            if (StrongerBot.ForfeitDealBreakers(game).Count > 0) broken++;
+        }
+
+        Assert.IsGreaterThan(1, broken);
+        Assert.IsGreaterThan(0, refused);
+    }
+
+    /// <summary>A bot that uses agreed battles to get rid of a worthless card.</summary>
+    private sealed class JunkDumpingBot(Game game, Player player) : StrongerBot(game, player, BotParameters.GetDefaultParameters(player.Faction))
+    {
+        protected override Battle DetermineBattlePlan(bool includeLeaderInFrontOfShield)
+        {
+            var plan = base.DetermineBattlePlan(includeLeaderInFrontOfShield);
+            if (CurrentBattleIsNotAgreed || plan is not { Weapon: null, Hero: not null }) return plan;
+            plan.Weapon = Player.TreacheryCards.FirstOrDefault(c => c.IsUseless);
+            if (plan.Validate() != null) plan.Weapon = null;
+            return plan;
+        }
+
+        private bool CurrentBattleIsNotAgreed => ForfeitDealFor(Game.CurrentBattle?.Territory, Game.CurrentBattle?.OpponentOf(Player)) == null;
+    }
+
+    [TestMethod]
+    public void ThrowingAwayAWorthlessCardDoesNotBreakADeal()
+    {
+        var dumped = 0;
+        for (var seed = 101; seed < 121 && dumped < 2; seed++)
+        {
+            var game = NewGame(seed);
+            var bots = game.Players.ToDictionary(p => p, p => (StrongerBot)new JunkDumpingBot(game, p));
+            Play(game, bots, () =>
+            {
+                if (UpcomingBattle(game) is { } battle && game.Deals.All(d => d.Type != DealType.ForfeitBattle))
+                {
+                    var offer = ForfeitOffer(game, battle.A, battle.B, battle.Territory, battle.A.Faction);
+                    if (offer.Execute(true, true) == null) offer.Acceptance(battle.B.Faction).Execute(true, true);
+                }
+
+                if (game.LatestEvent() is Battle { Weapon.IsUseless: true } plan && game.CurrentBattle is { } current &&
+                    game.Deals.Any(d => d.Type == DealType.ForfeitBattle && d.GetParameter1<Territory>(game) == current.Territory && (d.BoundFaction == plan.Initiator || d.ConsumingFaction == plan.Initiator))) dumped++;
+            });
+
+            Assert.IsEmpty(StrongerBot.ForfeitDealBreakers(game));
+        }
+
+        Assert.IsGreaterThan(0, dumped);
+    }
+
+    /// <summary>The solo game saves after every event and writes each event only once, so no event may change after it was played.</summary>
+    [TestMethod]
+    [DataRow(71)]
+    [DataRow(72)]
+    [DataRow(73)]
+    public void SavingEventByEventGivesTheSameTextAsSavingTheWholeGame(int seed)
+    {
+        var game = NewGame(seed);
+        var writer = new GameStateWriter();
+        Play(game, BotsFor(game), () =>
+        {
+            var saved = writer.GetStateAsString(game);
+            if (game.History.Count % 25 == 0) Assert.AreEqual(GameState.GetStateAsString(game), saved);
+        });
+        Assert.AreEqual(GameState.GetStateAsString(game), writer.GetStateAsString(game));
+
+        var undone = game.Undo(game.History.Count / 2);
+        Assert.AreEqual(GameState.GetStateAsString(undone), writer.GetStateAsString(undone));
+        Play(undone, BotsFor(undone), () => writer.GetStateAsString(undone));
+        Assert.AreEqual(GameState.GetStateAsString(undone), writer.GetStateAsString(undone));
+    }
+
+    private sealed class ExpectingBot(Game game, Player player) : StrongerBot(game, player, BotParameters.GetDefaultParameters(player.Faction))
+    {
+        public string Expected(Player opponent, Territory territory) => string.Join("; ", LikelyPlans(opponent, territory).Select(p =>
+            $"{p.Hero?.Id} {p.Weapon?.Id} {p.Defense?.Id} {p.Forces} {p.ForcesAtHalfStrength} {p.SpecialForces} {p.SpecialForcesAtHalfStrength}"));
+    }
+
+    /// <summary>Bots prepare for the plans an opponent is likely to have. Cards they have not seen must not influence that.</summary>
+    [TestMethod]
+    public void DoesNotPeekAtUnseenCardsOrPlans()
+    {
+        var compared = 0;
+        for (var seed = 81; seed < 85; seed++)
+        {
+            var game = NewGame(seed);
+            Play(game, BotsFor(game), beforeExecution: e =>
+            {
+                if (e is not Battle plan || game.CurrentBattle?.OpponentOf(plan.Player) is not { } me || game.CurrentPrescience != null) return;
+
+                // The opponent is about to submit its plan; look at it from the other side of the table, with and without different cards.
+                var opponent = plan.Player;
+                var known = game.KnownCards(me);
+                var unseen = opponent.TreacheryCards.Where(c => !known.Contains(c)).ToList();
+                var others = TreacheryCardManager.GetCardsInPlay(game).Where(c => !known.Contains(c) && !unseen.Contains(c) && !game.TreacheryDiscardPile!.Items.Contains(c)).Take(unseen.Count).ToList();
+                if (unseen.Count == 0 || others.Count < unseen.Count) return;
+
+                var bot = new ExpectingBot(game, me);
+                var expected = bot.Expected(opponent, game.CurrentBattle.Territory!);
+                Assert.AreNotEqual("", expected);
+                foreach (var card in unseen) opponent.TreacheryCards.Remove(card);
+                opponent.TreacheryCards.AddRange(others);
+                var expectedWithOtherCards = bot.Expected(opponent, game.CurrentBattle.Territory!);
+                foreach (var card in others) opponent.TreacheryCards.Remove(card);
+                opponent.TreacheryCards.AddRange(unseen);
+                Assert.AreEqual(expected, expectedWithOtherCards);
+                compared++;
+            });
+        }
+
+        Assert.IsGreaterThan(20, compared);
+    }
+
+    /// <summary>A bot that wants two impossible things: to swap factions with itself and to bid less than nothing.</summary>
+    private sealed class FaultyBot(Game game, Player player) : StrongerBot(game, player, BotParameters.GetDefaultParameters(player.Faction))
+    {
+        protected override FactionTradeOffered DetermineFactionTradeOffered() => new(Game, Faction) { Target = Faction };
+
+        protected override Bid DetermineBid() => new(Game, Faction) { Amount = -1 };
+    }
+
+    [TestMethod]
+    public void AnImpossibleWishDoesNotKeepABotFromItsOtherOptions()
+    {
+        var game = NewGame(91);
+        Play(game, BotsFor(game), () =>
+        {
+            if (game.CurrentTurn > 1) return;
+            foreach (var player in game.Players.Where(p => game.GetApplicableEvents(p, true).Contains(typeof(StormDialled))))
+            {
+                var bot = new FaultyBot(game, player);
+                Assert.IsInstanceOfType<StormDialled>(bot.DetermineLowPriorityInPhaseAction([typeof(FactionTradeOffered), typeof(StormDialled)]));
+                Assert.HasCount(1, bot.DrainInvalidDecisions());
+            }
+        });
+    }
+
+    /// <summary>In the solo game nobody can step in when a bot gets stuck, so a plain bot takes over for that decision.</summary>
+    [TestMethod]
+    public void SoloGameGoesOnWhenABotWantsSomethingImpossible()
+    {
+        var game = NewGame(91);
+        var team = new BotTeam((g, p) => new FaultyBot(g, p));
+        var bids = 0;
+        while (game.CurrentPhase != Phase.GameEnded && game.CurrentTurn < 4)
+        {
+            Assert.IsLessThan(3000, game.History.Count);
+            var action = team.NextAction(game) ??
+                         game.Players.Select(p => new BasicBot(game, p, BotParameters.GetDefaultParameters(p.Faction)).DetermineEndPhaseAction(game.GetApplicableEvents(p, true))).FirstOrDefault(e => e != null);
+            Assert.IsNotNull(action, $"The bots are stuck in {game.CurrentPhase}");
+            Assert.IsNull(action.Validate());
+            if (action is Bid) bids++;
+            action.Time = DateTime.Now;
+            action.Execute(false, true);
+        }
+
+        Assert.IsGreaterThan(5, bids);
+    }
 }

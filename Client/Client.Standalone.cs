@@ -13,13 +13,17 @@ public partial class Client
     private const int LocalUser = 1;
     private int _localRevision;
     private bool _saveWarningShown;
-    private readonly Dictionary<Player, BasicBot> _localBots = [];
+    private readonly BotTeam _localBots = new((game, player) => new StrongerBot(game, player, BotParameters.GetDefaultParameters(player.Faction)));
+    private readonly GameStateWriter _localSave = new();
 
     /// <summary>True until the saved games have first been read from the device, so the lobby does not report "no games" meanwhile.</summary>
     public bool OwnGamesLoading { get; private set; }
 
     private async Task StartLocal()
     {
+        // Nobody collects these on the phone, and each would hold a copy of the whole game.
+        BasicBot.CaptureGameStateOnInvalidDecision = false;
+        Game.StandardBotName = "Bot";
         LoginInfo = new LoginInfo { UserId = LocalUser, PlayerName = "Player", UserName = "player" };
         ServerInfo = new ServerInfo { SoloPlayer = LoginInfo };
         OwnGamesLoading = true;
@@ -29,7 +33,6 @@ public partial class Client
     private async Task ListLocalGames()
     {
         _localRevision++;
-        _localBots.Clear();
         try { OwnGames = await Browser.ListSoloGames() ?? []; }
         catch (Exception) { await WarnAboutStorage(); }
         OwnGamesLoading = false;
@@ -82,7 +85,6 @@ public partial class Client
             game.SetOrUnsetHost(LocalUser);
         }
 
-        _localBots.Clear();
         Game = game;
         GameId = id ?? Guid.NewGuid().ToString();
         GameName = name;
@@ -123,7 +125,7 @@ public partial class Client
             var snapshot = new GameInitInfo
             {
                 GameId = GameId, GameName = summary.Name, Participation = game.Participation,
-                GameState = GameState.GetStateAsString(game)
+                GameState = _localSave.GetStateAsString(game)
             };
             try { await Browser.SaveSoloGame(snapshot, summary); }
             catch (Exception) { await WarnAboutStorage(); }
@@ -154,23 +156,5 @@ public partial class Client
         }
     }
 
-    internal GameEvent? NextLocalAction(Game game)
-    {
-        var players = Deck<Player>.Randomize(game.Players.Where(game.IsBot)).ToArray();
-        var actions = players.ToDictionary(p => p, p => game.GetApplicableEvents(p, false));
-        foreach (var select in new Func<BasicBot, List<Type>, GameEvent?>[]
-        {
-            (b, a) => b.DetermineHighestPriorityInPhaseAction(a),
-            (b, a) => b.DetermineHighPriorityInPhaseAction(a),
-            (b, a) => b.DetermineMiddlePriorityInPhaseAction(a),
-            (b, a) => b.DetermineLowPriorityInPhaseAction(a)
-        })
-        foreach (var player in players)
-        {
-            if (!_localBots.TryGetValue(player, out var bot))
-                _localBots[player] = bot = new StrongerBot(game, player, BotParameters.GetDefaultParameters(player.Faction));
-            if (select(bot, actions[player]) is { } action) return action;
-        }
-        return null;
-    }
+    internal GameEvent? NextLocalAction(Game game) => _localBots.NextAction(game);
 }

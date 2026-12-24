@@ -10,19 +10,20 @@
 namespace Treachery.Bots;
 
 /// <summary>
-/// A BasicBot that picks stronger allies, takes more risks when one stronghold short of winning, trusts its leaders to survive a little more,
-/// and deals in forfeited battles. Each change was tested against BasicBot in Bots/BotArena: the first three win more games there; deals don't
-/// change how often bots win, but give a human player opponents to bargain with.
+/// A BasicBot that plans its battles against what the opponent is likely to do, sends its forces to the planet instead of guarding its homeworld,
+/// picks stronger allies, takes more risks when one stronghold short of winning, and deals in forfeited battles.
+/// Each change was tested in Bots/BotArena. All win more games there except the deals, which don't change how often bots win,
+/// but give a human player opponents to bargain with.
 /// </summary>
 public partial class StrongerBot(Game game, Player player, BotParameters param, IReadOnlySet<string>? features = null)
     : BasicBot(game, player, Tune(param, features ?? DefaultFeatures))
 {
     /// <summary>The improvements in use by default. Pass another set to test them separately.</summary>
-    public static readonly IReadOnlySet<string> DefaultFeatures = new HashSet<string> { "ally-strong", "go-bold", "trust-leader", "deals", "offer-forfeit" };
+    public static readonly IReadOnlySet<string> DefaultFeatures = new HashSet<string> { "ally-strong", "go-bold", "trust-leader", "deals", "offer-forfeit", "ship-all", "plan-battles" };
 
     private readonly IReadOnlySet<string> _features = features ?? DefaultFeatures;
 
-    private bool Uses(string feature) => _features.Contains(feature);
+    protected bool Uses(string feature) => _features.Contains(feature);
 
     private static BotParameters Tune(BotParameters param, IReadOnlySet<string> features)
     {
