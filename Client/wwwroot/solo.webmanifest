@@ -1,0 +1,14 @@
+{
+  "id": "/",
+  "name": "Treachery Solo",
+  "short_name": "Treachery",
+  "display": "standalone",
+  "background_color": "#111920",
+  "theme_color": "#111920",
+  "start_url": "/",
+  "scope": "/",
+  "icons": [
+    {"src": "/solo-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "/solo-512.png", "sizes": "512x512", "type": "image/png"}
+  ]
+}

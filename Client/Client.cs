@@ -19,7 +19,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Treachery.Client;
 
-public class Client : IGameService, IGameClient, IAsyncDisposable
+public partial class Client : IGameService, IGameClient, IAsyncDisposable
 {
     //General info
     public ServerInfo? ServerInfo { get; private set; }
@@ -37,7 +37,7 @@ public class Client : IGameService, IGameClient, IAsyncDisposable
             _secondEditionSkin = null;
         }
     }
-    public bool IsConnected => _connection.State == HubConnectionState.Connected;
+    public bool IsConnected => Standalone || _connection.State == HubConnectionState.Connected;
     
     //Admin info
     public AdminInfo AdminInfo { get; private set; } = null!;
@@ -141,6 +141,7 @@ public class Client : IGameService, IGameClient, IAsyncDisposable
 
     public async Task Start(string? userToken = null, string? gameId = null)
     {
+        if (Standalone) { await StartLocal(); return; }
         await _connection.StartAsync();
         await Connect();
         await FlushPendingClientErrors();
@@ -206,7 +207,8 @@ public class Client : IGameService, IGameClient, IAsyncDisposable
         Status = null;
         Actions = [];
         _ = Browser.StopSounds();
-        await SendHeartbeatAndGetServerStatus();
+        if (Standalone) await ListLocalGames();
+        else await SendHeartbeatAndGetServerStatus();
         Refresh(nameof(ExitGame));
     }
     
@@ -555,6 +557,7 @@ public class Client : IGameService, IGameClient, IAsyncDisposable
 
     public async Task<string?> RequestCreateGame(string name, string password, string? stateData = null, string? skinData = null, bool solo = false)
     {
+        if (Standalone) { return await OpenLocal(name, stateData, skinData); }
         if (!LoggedIn) return "Not logged in";
         
         solo |= ServerInfo?.SoloPlayer != null;
@@ -594,6 +597,7 @@ public class Client : IGameService, IGameClient, IAsyncDisposable
 
     public async Task<string?> RequestCloseGame(string gameId)
     {
+        if (Standalone) { return await DeleteLocal(gameId); }
         var result = await Invoke<ServerStatus>(nameof(IGameHub.RequestCloseGame), UserToken, gameId);
         return UpdateServerStatusOnSuccess(result);
     }
@@ -609,6 +613,7 @@ public class Client : IGameService, IGameClient, IAsyncDisposable
 
     public async Task<string?> RequestUpdateSettings(string gameId, GameSettings settings)
     {
+        if (Standalone) { await HandleUpdateSettings(settings); return null; }
         if (UserToken is null) return CurrentSkin.Describe(ErrorType.UserTokenNotFound);
         
         var result = await Invoke(nameof(IGameHub.RequestUpdateSettings), UserToken, gameId, settings);
@@ -617,6 +622,7 @@ public class Client : IGameService, IGameClient, IAsyncDisposable
 
     public async Task<string?> RequestJoinGame(string gameId, string password, int seat)
     {
+        if (Standalone) { return await ResumeLocal(gameId); }
         var result = await Invoke<GameInitInfo>(nameof(IGameHub.RequestJoinGame), UserToken, gameId, HashGamePassword(password), seat);
         if (!result.Success || result.Contents is null) 
             return CurrentSkin.Describe(result.Error);
@@ -673,6 +679,7 @@ public class Client : IGameService, IGameClient, IAsyncDisposable
     
     public async Task<string?> RequestLeaveGame()
     {
+        if (Standalone) { await ExitGame(); return null; }
         var result = await Invoke<ServerStatus>(nameof(IGameHub.RequestLeaveGame), UserToken, GameId);
         return UpdateServerStatusOnSuccess(result);
     }
@@ -687,6 +694,7 @@ public class Client : IGameService, IGameClient, IAsyncDisposable
 
     public async Task<string?> RequestLoadGame(string state, string? skin = null)
     {
+        if (Standalone) { return await OpenLocal(GameName ?? "Solo", state, skin, GameId); }
         if (!LoggedIn) return "Not logged in";
         if (!InGame) return "Not in game";
         
@@ -698,6 +706,7 @@ public class Client : IGameService, IGameClient, IAsyncDisposable
 
     public async Task<string?> RequestAssignSeats(Dictionary<int, int> assignment)
     {
+        if (Standalone) { ReseatRequested = false; return await ChangeLocal(HandleAssignSeats(assignment)); }
         if (!LoggedIn) return "Not logged in";
         if (!InGame) return "Not in game";
         
@@ -707,6 +716,7 @@ public class Client : IGameService, IGameClient, IAsyncDisposable
 
     public async Task<string?> RequestSetSkin(string skin)
     {
+        if (Standalone) { await HandleSetSkin(skin); return null; }
         if (!LoggedIn) return "Not logged in";
         if (!InGame) return "Not in game";
         
@@ -716,6 +726,7 @@ public class Client : IGameService, IGameClient, IAsyncDisposable
         
     public async Task<string?> RequestUndo(int untilEventNr)
     {
+        if (Standalone) { return await ChangeLocal(HandleUndo(untilEventNr)); }
         if (!LoggedIn) return "Not logged in";
         if (!InGame) return "Not in game";
         
@@ -724,6 +735,7 @@ public class Client : IGameService, IGameClient, IAsyncDisposable
 
     public async Task<string?> RequestRestoreRecentlyUndone()
     {
+        if (Standalone) { return await ChangeLocal(HandleRestoreRecentlyUndone()); }
         if (!LoggedIn) return "Not logged in";
         if (!InGame) return "Not in game";
         
@@ -732,6 +744,7 @@ public class Client : IGameService, IGameClient, IAsyncDisposable
 
     public async Task<string?> RequestDismissRecentlyUndone()
     {
+        if (Standalone) { return await ChangeLocal(HandleDismissRecentlyUndone()); }
         if (!LoggedIn) return "Not logged in";
         if (!InGame) return "Not in game";
         
@@ -740,6 +753,7 @@ public class Client : IGameService, IGameClient, IAsyncDisposable
 
     public async Task<string?> SetTimer(int value)
     {
+        if (Standalone) { await HandleSetTimer(value); return null; }
         if (!LoggedIn) return "Not logged in";
         if (!InGame) return "Not in game";
         
@@ -748,6 +762,7 @@ public class Client : IGameService, IGameClient, IAsyncDisposable
 
     public async Task<string?> RequestGameEvent<T>(T gameEvent) where T : GameEvent
     {
+        if (Standalone) { return await SubmitLocal(gameEvent, true); }
         if (!LoggedIn) return "Not logged in";
         if (!InGame) return "Not in game";
         
@@ -760,6 +775,7 @@ public class Client : IGameService, IGameClient, IAsyncDisposable
 
     public async Task<string?> RequestSetBotSpeed(int speed)
     {
+        if (Standalone) { return await ChangeLocal(HandleBotSpeed(speed)); }
         if (!LoggedIn) return "Not logged in";
         if (!InGame) return "Not in game";
         
@@ -768,6 +784,7 @@ public class Client : IGameService, IGameClient, IAsyncDisposable
 
     public async Task SendChatMessage(GameChatMessage message)
     {
+        if (Standalone) { await HandleChatMessage(message); return; }
         if (!LoggedIn || !InGame) return;
         
         await Invoke(nameof(IGameHub.SendChatMessage), UserToken, GameId, message);
@@ -775,6 +792,7 @@ public class Client : IGameService, IGameClient, IAsyncDisposable
 
     public async Task SendGlobalChatMessage(GlobalChatMessage message)
     {
+        if (Standalone) { return; }
         if (!LoggedIn) return;
         
         await Invoke(nameof(IGameHub.SendGlobalChatMessage), UserToken, message);
@@ -897,6 +915,7 @@ public class Client : IGameService, IGameClient, IAsyncDisposable
 
     public async Task ReportClientError(ClientErrorReport report)
     {
+        if (Standalone) { return; }
         if (!IsConnected)
         {
             if (Interlocked.Increment(ref _pendingClientErrorCount) <= 20)

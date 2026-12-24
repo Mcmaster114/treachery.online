@@ -71,6 +71,10 @@ else if (!Client.InGame)
                 @if (privateSolo)
                 {
                     <h1>Single player</h1>
+                    @if (Client is Treachery.Client.Client { Standalone: true })
+                    {
+                        <p>Games save on this device. Use File to back them up.</p>
+                    }
                 }
                 else
                 {

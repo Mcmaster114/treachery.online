@@ -2,6 +2,19 @@
 
 Welcome to treachery.online!
 
+## Single player on a static site
+
+This build runs the game and basic bots in WebAssembly without a Treachery account or game server. Use the .NET 11 SDK and Python 3 to publish to a fresh directory.
+
+```sh
+dotnet publish Client/Treachery.Client.csproj -c Debug -p:StandaloneSolo=true -p:CompressionEnabled=false -o /tmp/solo
+python3 Client/package-solo.py /tmp/solo/wwwroot /tmp/solo-site
+```
+
+Serve the contents of `/tmp/solo-site` at the root of an HTTPS site with WebAssembly support. The host controls access. On iPhone, open the link in Safari and choose **Share → Add to Home Screen → Add**. Open the app from that icon before starting a game.
+
+Started games are saved to IndexedDB after each move. The Home Screen app and Safari may have separate storage. Use **File → Save to file** for a portable backup before clearing website data or moving to another device. This build requires a connection to load the app. It omits the music tracks.
+
 ## Private single-player mode
 
 With the .NET 11 SDK installed, run this from the repository root to open a local game without a Treachery account.

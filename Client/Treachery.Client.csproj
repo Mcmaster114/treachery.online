@@ -4,6 +4,7 @@
     <TargetFramework>net11.0</TargetFramework>
     <AssemblyVersion>184</AssemblyVersion>
     <Nullable>enable</Nullable>
+    <DefineConstants Condition="'$(StandaloneSolo)' == 'true'">$(DefineConstants);STANDALONE_SOLO</DefineConstants>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|AnyCPU'">
@@ -18,6 +19,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Shared\Treachery.Shared.csproj" />
+    <ProjectReference Include="..\Bots\Treachery.Bots\Treachery.Bots.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -11,9 +11,12 @@
 @if (Visible)
 {
     <div class="volume-settings ui-small">
-        <label for="musicVolume">Music</label>
-        <input id="musicVolume" class="ui-form-range" type="range" min="0" max="100" step="1" @bind="@DesiredMusicVolume" @bind:event="oninput" @bind:after="@AdjustVolume"/>
-        <output for="musicVolume">@Math.Round(DesiredMusicVolume)</output>
+        @if (!LocalPlay)
+        {
+            <label for="musicVolume">Music</label>
+            <input id="musicVolume" class="ui-form-range" type="range" min="0" max="100" step="1" @bind="@DesiredMusicVolume" @bind:event="oninput" @bind:after="@AdjustVolume"/>
+            <output for="musicVolume">@Math.Round(DesiredMusicVolume)</output>
+        }
 
         <label for="effectVolume">Sound effects</label>
         <input id="effectVolume" class="ui-form-range" type="range" min="0" max="100" step="1" @bind="@DesiredEffectVolume" @bind:event="oninput" @bind:after="@AdjustVolume" />
@@ -31,6 +34,7 @@
     [Parameter]
     public bool Visible { get; set; }
 
+    private bool LocalPlay => Client is Treachery.Client.Client { Standalone: true };
     private float DesiredMusicVolume { get; set; } = 0;
     private float DesiredEffectVolume { get; set; } = 0;
     private float DesiredChatVolume { get; set; } = 0;
@@ -167,7 +171,7 @@
 
     private async Task AdjustVolume()
     {
-        await SaveVolume(MusicVolumeKey, DesiredMusicVolume);
+        if (!LocalPlay) await SaveVolume(MusicVolumeKey, DesiredMusicVolume);
         await SaveVolume(EffectVolumeKey, DesiredEffectVolume);
         await SaveVolume(ChatVolumeKey, DesiredChatVolume);
     }
@@ -195,7 +199,7 @@
 
     private async Task LoadSettings()
     {
-        DesiredMusicVolume = await LoadVolume(MusicVolumeKey);
+        DesiredMusicVolume = LocalPlay ? 0 : await LoadVolume(MusicVolumeKey);
         DesiredEffectVolume = await LoadVolume(EffectVolumeKey);
         DesiredChatVolume = await LoadVolume(ChatVolumeKey);
         _settingsLoaded = true;

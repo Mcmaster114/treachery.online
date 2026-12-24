@@ -14,6 +14,15 @@ namespace Treachery.Client;
 
 public class Browser(IJSRuntime jsRuntime)
 {
+    // The solo client handles storage failures and warns the player before progress can be lost.
+#pragma warning disable BL0016
+    internal ValueTask<GameInfo[]> ListSoloGames() => jsRuntime.InvokeAsync<GameInfo[]>("soloStore.list");
+    internal ValueTask<GameInitInfo?> ReadSoloGame(string id) => jsRuntime.InvokeAsync<GameInitInfo?>("soloStore.read", id);
+    internal ValueTask SaveSoloGame(GameInitInfo game, GameInfo summary) => jsRuntime.InvokeVoidAsync("soloStore.save", game, summary);
+    internal ValueTask RemoveSoloGame(string id) => jsRuntime.InvokeVoidAsync("soloStore.remove", id);
+#pragma warning restore BL0016
+    internal Task ShowSoloError(string message) => JsInvoke("alert", message);
+
     private LocalStorage Storage { get; } = new(jsRuntime);
 
     public async Task EnablePopover(ElementReference element)
