@@ -15,18 +15,18 @@
         <div class="lobby-panel-head">
             <div>
                 <span class="lobby-kicker">Host settings</span>
-                <h2>Shape your struggle</h2>
+                <h2>@(Client.SoloSetup ? "Solo game" : "Shape your struggle")</h2>
             </div>
         </div>
         <div class="lobby-panel-body">
             <div class="setup-basics">
                 <div class="setup-stepper">
                     <span class="setup-label">@(Settings.InitialRules.Contains(Rule.SE_Core) ? "Rounds" : "Turns")</span>
-                    <SelectNumberComponent @bind-Value="@Settings.MaximumTurns" Min="1" Max="EstablishPlayers.GetMaximumNumberOfTurns()" Size="32"/>
+                    <SelectNumberComponent Title="@(Settings.InitialRules.Contains(Rule.SE_Core) ? "rounds" : "turns")" @bind-Value="@Settings.MaximumTurns" Min="1" Max="EstablishPlayers.GetMaximumNumberOfTurns()" Size="32"/>
                 </div>
                 <div class="setup-stepper">
                     <span class="setup-label">Players</span>
-                    <SelectNumberComponent @bind-Value="@Settings.NumberOfPlayers" Min="2" Max="EstablishPlayers.GetMaximumNumberOfPlayers()" Size="32"/>
+                    <SelectNumberComponent Title="players" @bind-Value="@Settings.NumberOfPlayers" Min="2" Max="EstablishPlayers.GetMaximumNumberOfPlayers()" Size="32"/>
                 </div>
                 <div class="setup-ruleset">
                     <SelectComponent @bind-Value="@Ruleset" Values="@Game.GetAvailableRulesets(Client.EnableSecondEdition)">
@@ -35,14 +35,17 @@
                 </div>
             </div>
 
-            <div class="lobby-section-title">Factions in play <span>@Settings.AllowedFactionsInPlay.Count selected · click to toggle</span></div>
+            <div class="lobby-section-title">Factions in play <span>@Settings.AllowedFactionsInPlay.Count selected</span></div>
             <div class="setup-factions">
                 <SelectFromImageComponent Selected="@Settings.AllowedFactionsInPlay" Values="EstablishPlayers.AvailableFactions(Settings.InitialRules)" T="Faction" OnChanged="@StateHasChanged" ImageWidth="44" Required="false"/>
             </div>
 
             <div class="lobby-section-title">Options</div>
             <div class="setup-options">
-                <CheckboxComponent @bind-Value="@Settings.AutoOpenEmptySeats">Auto open all bot seats to other players at start</CheckboxComponent>
+                @if (!Client.SoloSetup)
+                {
+                    <CheckboxComponent @bind-Value="@Settings.AutoOpenEmptySeats">Auto open all bot seats to other players at start</CheckboxComponent>
+                }
                 <CheckboxComponent @bind-Value="@Settings.AsyncPlay">Async play (send e-mail updates)</CheckboxComponent>
                 @if (Settings.AsyncPlay)
                 {
@@ -89,7 +92,14 @@
                 </div>
             </div>
             <div class="lobby-panel-body">
-                <JoinedPlayersPanel/>
+                @if (Client.SoloSetup)
+                {
+                    <p>You and @(Settings.NumberOfPlayers - 1) @(Settings.NumberOfPlayers == 2 ? "bot" : "bots")</p>
+                }
+                else
+                {
+                    <JoinedPlayersPanel/>
+                }
 
                 <div class="lobby-section-title">Bots</div>
                 <div class="setup-bots">
@@ -206,13 +216,18 @@
     {
         base.OnInitialized(); 
         await LoadSettings();
+        if (Client.SoloSetup) Settings.AutoOpenEmptySeats = false;
         _ = Task.Delay(3600).ContinueWith(_ => UpdateSettings());
         _initializing = false;
     }
 
+    private string SettingsKey => Client.SoloSetup
+        ? "treachery.online;setting.soloSettings"
+        : "treachery.online;setting.establishPlayersSettings";
+
     private async Task LoadSettings()
     {
-        var loadedSettingsAsString = await Browser.LoadStringSetting("treachery.online;setting.establishPlayersSettings");
+        var loadedSettingsAsString = await Browser.LoadStringSetting(SettingsKey);
         var storedSettingsLoaded = false;
         if (!string.IsNullOrEmpty(loadedSettingsAsString))
         {
@@ -295,7 +310,7 @@
 
         try
         {
-            await Browser.SaveStringSetting("treachery.online;setting.establishPlayersSettings", settingsAsString);
+            await Browser.SaveStringSetting(SettingsKey, settingsAsString);
         }
         catch (Exception)
         {

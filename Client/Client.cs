@@ -76,6 +76,7 @@ public class Client : IGameService, IGameClient, IAsyncDisposable
     //Game in progress
     public Game? Game { get; private set; }
     public string? GameName { get; private set; }
+    public bool SoloSetup { get; private set; }
     public string? GameId { get; private set; }
     public GameStatus? Status { get; private set; }
     public List<Type> Actions { get; private set; } = []; 
@@ -190,6 +191,7 @@ public class Client : IGameService, IGameClient, IAsyncDisposable
     public async Task ExitGame()
     {
         Game = null;
+        SoloSetup = false;
         GameName = null;
         GameId = null;
         Status = null;
@@ -542,16 +544,23 @@ public class Client : IGameService, IGameClient, IAsyncDisposable
     private static string HashGamePassword(string? password)
         => string.IsNullOrEmpty(password) ? string.Empty : Support.GetHash(password);
 
-    public async Task<string?> RequestCreateGame(string name, string password, string? stateData = null, string? skinData = null)
+    public async Task<string?> RequestCreateGame(string name, string password, string? stateData = null, string? skinData = null, bool solo = false)
     {
         if (!LoggedIn) return "Not logged in";
         
+        // Protect the open setup seat until the bots take their places. Seated players can resume without a password.
+        if (solo) password = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16));
+
         var result = await Invoke<GameInitInfo>(nameof(IGameHub.RequestCreateGame), name, UserToken, HashGamePassword(password), stateData, skinData);
         if (result is { Success: true, Contents: not null })
         {
+            SoloSetup = solo;
             var loadMessage = await LoadGame(result.Contents);
             if (loadMessage != null)
+            {
+                SoloSetup = false;
                 return loadMessage.ToString();
+            }
 
             GameId = result.Contents.GameId;
         }

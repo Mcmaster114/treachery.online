@@ -14,12 +14,15 @@
         <label class="ui-me-1">@Label</label>
     }
     
-    <NumberPickerComponent Disabled="@Disabled" @bind-Value="@Value" OnChanged="Notify" Min="Min" Max="Max" StepUp="StepUp" StepDown="StepDown" 
+    <NumberPickerComponent Title="@(Title ?? Label)" Disabled="@Disabled" @bind-Value="@Value" OnChanged="Notify" Min="Min" Max="Max" StepUp="StepUp" StepDown="StepDown"
         SymbolBackgroundFillColor="white" SymbolBackgroundBorderColor="black" Size="Size" />
 
 </div>
 
 @code {
+
+    [Parameter]
+    public string? Title { get; set; }
 
     [Parameter]
     public int Value { get; set; }

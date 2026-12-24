@@ -17,7 +17,7 @@
 
     @if (SymbolSrc != null)
     {
-        <img src="@SymbolSrc" style="position: absolute; left: 0; top: 0; width: @SymbolSize;" alt="@Value"/>
+        <img src="@SymbolSrc" style="position: absolute; left: 0; top: 0; width: @SymbolSize;" alt=""/>
     }
 
     @if (DrawNumberBackground)
@@ -27,10 +27,10 @@
 
     @if (BehindNumberSrc != null)
     {
-        <img src="@BehindNumberSrc" style="position: absolute; left: @BehindNumberImageOffsetX; top:@BehindNumberImageOffsetY; width: @BehindNumberImageSize;" alt="@Value"/>
+        <img src="@BehindNumberSrc" style="position: absolute; left: @BehindNumberImageOffsetX; top:@BehindNumberImageOffsetY; width: @BehindNumberImageSize;" alt=""/>
     }
 
-    <span style="position: absolute; left: @NumberBoxOffsetX; top:@NumberBoxOffsetY; width: @NumberBoxSize; font-size: @NumberFontSize; font-weight: bold; color: @NumberColor; line-height: 1.0; text-align:center; white-space:nowrap; @NumberBorder">@Value</span>
+    <span class="token-value" style="left:@NumberCenter;top:@NumberCenter;font-size:@NumberFontSize;color:@NumberColor;@NumberBorder">@DisplayValue</span>
 
 </div>
 
@@ -84,42 +84,15 @@
 
     private bool DrawNumberBackground => NumberBackgroundFillColor != null || NumberBackgroundBorderColor != null;
 
-    private string NumberBoxSize
+    // Match the SVG circle centers (8 or 11 in a 16-unit viewBox).
+    private string NumberCenter => NumberAlignment == NumberAlignment.Center ? "50%" : "68.75%";
+    private string DisplayValue => Value.ToString(CultureInfo.InvariantCulture);
+    private string NumberFontSize
     {
         get
         {
-            return NumberAlignment switch
-            {
-                NumberAlignment.Center => "" + Size + "px",
-                NumberAlignment.BottomRight => "" + (int)(0.6f * Size) + "px",
-                _ => "0px"
-            };
-        }
-    }
-
-    private string NumberBoxOffsetX
-    {
-        get
-        {
-            return NumberAlignment switch
-            {
-                NumberAlignment.Center => "0",
-                NumberAlignment.BottomRight => Px(0.4f * Size),
-                _ => "0"
-            };
-        }
-    }
-
-    private string NumberBoxOffsetY
-    {
-        get
-        {
-            return NumberAlignment switch
-            {
-                NumberAlignment.Center => Px(0.05f * Size),
-                NumberAlignment.BottomRight => Px(0.45f * Size),
-                _ => "0"
-            };
+            var diameter = NumberAlignment == NumberAlignment.Center ? Size : Size * 0.6;
+            return Px(diameter * Math.Min(0.7, 1.45 / DisplayValue.Length));
         }
     }
 
@@ -157,19 +130,6 @@
             {
                 NumberAlignment.Center => Px(-0.1 * Size),
                 NumberAlignment.BottomRight => Px(0.35f * Size),
-                _ => "0"
-            };
-        }
-    }
-
-    private string NumberFontSize
-    {
-        get
-        {
-            return NumberAlignment switch
-            {
-                NumberAlignment.Center => Px(0.7f * Size),
-                NumberAlignment.BottomRight => Px(0.7f * Size),
                 _ => "0"
             };
         }

@@ -6,6 +6,7 @@ public sealed class MapForceTests
 {
     [TestMethod]
     [DataRow(Faction.Green, false, 3, true)]
+    [DataRow(Faction.Green, false, 12, true)]
     [DataRow(Faction.White, false, 3, true)]
     [DataRow(Faction.White, true, 3, false)]
     [DataRow(Faction.Green, false, 0, false)]
@@ -29,6 +30,7 @@ public sealed class MapForceTests
         if (count != null)
         {
             Assert.AreEqual(amount.ToString(), count.TextContent.Trim());
+            StringAssert.Contains(count.GetAttribute("style")!, "translateX(-50%) translateY(-50%)");
             StringAssert.Contains(count.GetAttribute("style")!, "left:10px;top:10px;");
         }
     }

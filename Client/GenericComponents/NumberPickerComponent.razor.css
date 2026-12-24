@@ -1,27 +1,55 @@
-﻿.number-picker-component
-{
+.number-picker-component {
     display: inline-block;
     position: relative;
+    flex: none;
+    vertical-align: middle;
+    height: var(--symbol-size);
+    width: calc(var(--symbol-size) * 1.5 + 4px);
     user-select: none;
+    touch-action: manipulation;
 }
 
-.arrow-up
-{
-    position: absolute; 
-    top: 3px; 
-    pointer-events: bounding-box; 
-    cursor: pointer;
-}
-
-.arrow-down
-{
+.picker-token { width: var(--symbol-size); line-height: 0; cursor: pointer; }
+.arrow-up, .arrow-down {
     position: absolute;
-    bottom: 3px;
-    pointer-events: bounding-box;
+    right: 0;
+    display: grid;
+    place-items: center;
+    width: calc(var(--symbol-size) * 0.5 + 4px);
+    height: 50%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--arrow-color);
     cursor: pointer;
 }
+.arrow-up { top: 0; }
+.arrow-down { bottom: 0; }
+.arrow-up::before, .arrow-down::before { content: ""; width: 60%; height: 70%; background: currentColor; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.arrow-down::before { transform: rotate(180deg); }
+button:disabled { color: var(--disabled-color); cursor: default; }
 
-.arrow-on:hover
-{
-    filter: brightness(150%); drop-shadow(1px 1px 1px black);
+@media (max-width: 760px) {
+    .number-picker-component {
+        display: inline-flex;
+        align-items: center;
+        justify-content: space-between;
+        width: auto;
+        height: auto;
+        gap: 3px;
+    }
+    .arrow-up, .arrow-down {
+        position: static;
+        width: 44px;
+        height: 44px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--charcoal-raised);
+        color: var(--ivory);
+        font: 600 22px/1 system-ui, sans-serif;
+    }
+    .arrow-up::before, .arrow-down::before { width: auto; height: auto; background: none; clip-path: none; transform: none; }
+    .arrow-up::before { content: "+"; }
+    .arrow-down::before { content: "−"; }
+    button:not(:disabled):active { background: var(--brass); color: var(--charcoal); }
 }

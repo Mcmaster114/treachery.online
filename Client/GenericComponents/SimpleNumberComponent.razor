@@ -7,11 +7,7 @@
  * received a copy of the GNU General Public License along with this program. If not, see <http://www.gnu.org/licenses/>.
 *@
 
-<svg width="@Support.Round(Size)" height="@Support.Round(Size)">
-    <circle cx="@Radius" cy="@Radius" r="@Radius" fill="white"/>
-    <text x="@Radius" y="@Radius" text-anchor="middle" dominant-baseline="middle" stroke="black">@ChildContent</text>
-</svg>
-
+<span class="simple-number" style="--diameter:@(Support.Round(Size))px">@ChildContent</span>
 
 @code {
 
@@ -20,13 +16,4 @@
 
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
-
-    private string Radius { get; set; } = string.Empty;
-
-    protected override void OnParametersSet()
-    {
-        base.OnParametersSet();
-
-        Radius = Support.Round(0.5f * Size);
-    }
 }

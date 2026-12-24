@@ -17,6 +17,11 @@
     </header>
 
     <div class="lobby-panel-body">
+        <CommandButton Class="ui-btn-primary solo-start" MarginClass="" OnClick="@CreateSoloGame">Play solo</CommandButton>
+        @if (!string.IsNullOrEmpty(_soloError))
+        {
+            <div class="lobby-error" role="alert">@_soloError</div>
+        }
         <div class="lobby-tabs" role="tablist" aria-label="Your games">
             <button type="button" role="tab" class="lobby-tab @GetActive(OwnGamesComponentState.List)" aria-selected="@(State == OwnGamesComponentState.List)" @onclick="@(_ => State = OwnGamesComponentState.List)">Your games</button>
             <button type="button" role="tab" class="lobby-tab @GetActive(OwnGamesComponentState.Create)" aria-selected="@(State == OwnGamesComponentState.Create)" @onclick="@(_ => State = OwnGamesComponentState.Create)">Create or load</button>
@@ -352,6 +357,13 @@
         ScheduleGameAllowedFactionsInPlay = Enumerations.GetValuesExceptDefault(Faction.None).ToList();
         ScheduleGameAsyncPlay = false;
         State = OwnGamesComponentState.List;
+    }
+
+    private string? _soloError;
+
+    private async Task CreateSoloGame()
+    {
+        _soloError = await Client.RequestCreateGame($"{Client.PlayerName}'s solo game", string.Empty, solo: true);
     }
 
     private async Task CreateNewGame()

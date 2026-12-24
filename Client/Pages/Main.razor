@@ -144,12 +144,10 @@ else
             }
             <BattlePlans />
             <FactionActionMenu SelectedFaction="@_selectedMapFaction" OnClose="@CloseFactionMenu" />
+            <div class="mobile-game-topbar">
+                <span>TURN @Client.Game!.CurrentTurn · @Client.CurrentSkin.Describe(Client.Game!.CurrentMainPhase)</span>
+            </div>
         </section>
-        <div class="mobile-game-topbar">
-            <strong>TREACHERY ONLINE</strong>
-            <span>TURN @Client.Game!.CurrentTurn · @Client.CurrentSkin.Describe(Client.Game!.CurrentMainPhase)</span>
-        </div>
-
         <aside class="game-rail @(Client.IsObserver ?"observer-rail" : "") @( _phoneSheetExpanded ? "sheet-expanded" : "sheet-collapsed")" aria-label="Game controls">
             <button class="sheet-handle" type="button" aria-expanded="@_phoneSheetExpanded" @onclick="TogglePhoneSheet"
                     @ontouchstart="StartSheetSwipe" @ontouchend="EndSheetSwipe" @ontouchcancel="CancelSheetSwipe">

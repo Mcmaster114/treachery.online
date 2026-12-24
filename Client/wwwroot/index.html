@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="Description" content="Online multiplayer game inspired by the Dune board game" />
     <!-- Browser translation rewrites Blazor-owned DOM and can overflow in its injected script. -->
     <meta name="google" content="notranslate" />
@@ -12,9 +12,9 @@
 
     <base href="/" />
 
-    <link rel="stylesheet" href="css/app.css?v=240" />
+    <link rel="stylesheet" href="css/app.css?v=241" />
 
-    <link rel="stylesheet" href="Treachery.Client.styles.css?v=189">
+    <link rel="stylesheet" href="Treachery.Client.styles.css?v=190">
 
     <script src="js/map-deal-fit.js?v=2"></script>
     <script type="text/javascript">
@@ -101,7 +101,7 @@
             const bounds = frame.getBoundingClientRect();
             const originX = bounds.left + frame.clientLeft;
             const originY = bounds.top + frame.clientTop;
-            const mapTop = phone ? Math.max(88, menu ? menu.getBoundingClientRect().bottom - originY + 8 : 0) : 0;
+            const mapTop = phone ? Math.max(50, menu ? menu.getBoundingClientRect().bottom - originY + 8 : 0) : 0;
             const mapHeight = phone ? Math.max(0, frame.clientHeight - mapTop - 53) : frame.clientHeight;
             const obstacles = obstacleElements.flatMap(element => {
                 const rect = element.getBoundingClientRect();
@@ -128,6 +128,8 @@
             }
             frame.dataset.obscuredDeals = String(fit.obscured);
 
+            // Keep two digits inside a 16-unit token when the board scales down.
+            board.style.setProperty('--map-count-size', Math.min(13, Math.max(8, 11 / fit.scale)) + 'px');
             board.style.width = `${content.offsetWidth}px`;
             board.style.height = `${content.offsetHeight}px`;
             board.style.left = `${fit.centerX}px`;
@@ -658,15 +660,24 @@
                 .forEach(button => { if (!except || !except.contains(button)) button.click(); });
         }
 
+        function ClosePhoneMenu() {
+            const toggle = document.querySelector('.phone-menu-toggle[aria-expanded="true"]');
+            if (!toggle || !toggle.offsetWidth) return false;
+            toggle.click();
+            return true;
+        }
+
         document.addEventListener('pointerdown', event => {
             if (!(event.target instanceof Element)) return;
             if (event.target.closest('dialog[open]')) return;
+            if (!event.target.closest('.map-menu-dock') && ClosePhoneMenu()) return;
             CloseMenuDropdowns(event.target.closest('.game-menu-toolbar .menu-dropdown-anchor'));
         }, true);
 
         document.addEventListener('keydown', event => {
             if (event.key === 'Escape') CloseMenuDropdowns(null);
             if (event.key === 'Escape' && !document.querySelector('dialog[open]')) {
+                ClosePhoneMenu();
                 document.querySelectorAll('[popover][data-draggable]').forEach(HidePopoverWindow);
             }
         });

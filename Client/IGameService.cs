@@ -47,6 +47,7 @@ public interface IGameService
     [MemberNotNullWhen(true, nameof(Game), nameof(GameId))]
     public bool InGame => Game != null;
     public Game? Game { get; }
+    public bool SoloSetup { get; }
     public string? GameName { get; }
     public string? GameId { get; }
     public GameStatus? Status { get; }
@@ -107,7 +108,7 @@ public interface IGameService
     
     //Game Management
     
-    Task<string?> RequestCreateGame(string name, string password, string? stateData = null, string? skinData = null);
+    Task<string?> RequestCreateGame(string name, string password, string? stateData = null, string? skinData = null, bool solo = false);
     Task<string?> RequestCloseGame(string gameId);
     Task<string?> RequestUpdateSettings(string gameId, GameSettings settings);
     Task<string?> RequestJoinGame(string gameId, string password, int seat);

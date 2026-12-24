@@ -18,7 +18,7 @@
     @if (!((Faction == Faction.White && Special) || Amount == 0))
     {
         <span data-fx-count>
-            <MapText ToShow="@Amount.ToString()" X=@(0.5f * Diameter) Y=@(0.5f * Diameter) Font=@Font BorderWidth=@BorderWidth BorderColor=@BorderColor />
+            <MapText Align="TextAlignment.Center" CenterOnPoint="true" ToShow="@Amount.ToString()" X=@(0.5f * Diameter) Y=@(0.5f * Diameter) Font=@Font BorderWidth=@BorderWidth BorderColor=@BorderColor />
         </span>
     }
 
