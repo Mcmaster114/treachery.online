@@ -11,11 +11,11 @@
 
 <div class="ui-card ui-p-0 ui-mb-2 game-status-panel @(Client.Status?.WaitingForMe(Player, Client.IsHost) == true ? "is-mine" : "")">
 
-    <div class="ui-card-body ui-bg-transparent ui-border-bottom-0 game-status-panel-body @(Client.Status?.TimedEvent != null ? "has-clock" : "")">
+    <div class="ui-card-body ui-bg-transparent ui-border-bottom-0 game-status-panel-body @(ShowClock ? "has-clock" : "")">
 
     @if (Client.Status != null) {
 
-        if (Client.Status.TimedEvent != null)
+        if (ShowClock)
         {
             <ElapsedClock Since="@Client.Status.TimedEvent"/>
         }
@@ -183,6 +183,9 @@
     // When it is my turn and an action component is shown, the status message mostly repeats the action header.
     private bool ActionAwaitsMe =>
         Client.Status?.WaitingForMe(Player, Client.IsHost) == true && Client.Actions.Any(a => a != typeof(EndPhase));
+
+    // Nobody waits for a player who is alone with the bots, and a game can be left for days.
+    private bool ShowClock => Client.Status?.TimedEvent != null && Client is not Treachery.Client.Client { Standalone: true };
 
     private string MessageClass => _messageExpanded ? "is-expanded" : ActionAwaitsMe ? "is-condensed" : "";
 

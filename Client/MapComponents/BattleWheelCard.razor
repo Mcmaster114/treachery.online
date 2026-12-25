@@ -32,7 +32,15 @@
             <FactionComponent Faction="Frame.Combatant" Diameter="20" />
             <span class="bwl-tag-text">
                 <strong>@(Frame.Role == null ? "Battle decisions" : Frame.Combatant == Faction ? "Your plan" : Name(Frame.Combatant))</strong>
-                <span>@(Frame.Role != null ? Frame.Role + " · " : "")@Frame.Territory</span>
+                <span class="bwl-tag-place">
+                    @if (Frame.Role != null)
+                    {
+                        @* A phone only has room for a sword or a shield. *@
+                        <svg class="bwl-tag-role-icon" viewBox="0 0 16 16" width="12" height="12" role="img" aria-label="@Frame.Role" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="@(Frame.IsAggressor ? "M14 2 6 10M14 2h-3M14 2v3M3.5 8.5l4 4M5 11l-3 3" : "M8 1.5 13.5 3.5V8c0 3.2-2.4 5.4-5.5 6.5C4.9 13.4 2.5 11.2 2.5 8V3.5Z")"/></svg>
+                        <span class="bwl-tag-role">@Frame.Role · </span>
+                    }
+                    @Frame.Territory
+                </span>
                 @if (PresciencePreview)
                 {
                     <span class="bwl-prescience-label"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/></svg>Prescience preview</span>

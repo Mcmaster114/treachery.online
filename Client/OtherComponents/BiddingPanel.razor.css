@@ -213,3 +213,10 @@
         flex-basis: 100%;
     }
 }
+
+@media (max-width: 760px) {
+    .bid-panel-eyebrow {
+        font-size: 0.69rem;
+        letter-spacing: 0.08em;
+    }
+}

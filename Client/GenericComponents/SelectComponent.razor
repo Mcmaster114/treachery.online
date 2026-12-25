@@ -9,7 +9,7 @@
 @inherits GameComponent;
 @typeparam T
 
-<div class="ui-mt-1 ui-select-field">
+<div class="ui-mt-1 ui-select-field @(CanPickOnMap ? "has-map-pick" : "")">
 
     @if (Label != null)
     {
@@ -34,6 +34,14 @@
         }
 
     </select>
+
+    @if (CanPickOnMap)
+    {
+        <button type="button" class="ui-btn map-pick-button" @onclick="PickOnMap">
+            <svg width="13" height="16" viewBox="0 0 13 16" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M6.5 0A6.5 6.5 0 0 0 0 6.5C0 11 6.5 16 6.5 16S13 11 13 6.5A6.5 6.5 0 0 0 6.5 0zm0 4a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z"/></svg>
+            Map
+        </button>
+    }
 
 </div>
 
@@ -79,6 +87,30 @@
     public bool Required { get; set; } = true;
 
     private T[] ValuesToShow { get; set; } = [];
+
+    // The button for it is only shown on phones. Elsewhere the map can be clicked right away, as the hint tells.
+    private bool CanPickOnMap => ButtonHint != ClickHintButton.None && !Disabled && ValuesToShow.Any(v => v is Location { Territory.IsHomeworld: false } or Territory { IsHomeworld: false });
+
+    private void PickOnMap() => Client.PickOnMap(new MapPick
+    {
+        Owner = this,
+        IsValid = location => At(location).Any(),
+        Choose = location => _ = SetValue(At(location).First())
+    });
+
+    /// <summary>What tapping a location chooses. Where only one sector of a territory can be chosen, all of the territory does.</summary>
+    private IEnumerable<T> At(Location location)
+    {
+        var inTerritory = ValuesToShow.Where(v => v is Territory t ? t == location.Territory : v is Location l && l.Territory == location.Territory).ToArray();
+        var exact = inTerritory.Where(v => Equals(v, location)).ToArray();
+        return exact.Length > 0 || inTerritory.Length > 1 ? exact : inTerritory;
+    }
+
+    public override void Dispose()
+    {
+        base.Dispose();
+        Client.StopPickingOnMap(this);
+    }
 
     protected override async Task OnParametersSetAsync()
     {

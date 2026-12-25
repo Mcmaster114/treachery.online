@@ -14,6 +14,10 @@
                 'box-shadow:0 8px 24px rgba(0,0,0,.5);pointer-events:none';
             document.body.appendChild(note);
         }
+        // On the start screen the top is where its title is; in a game the bottom is where its buttons are.
+        const inGame = document.querySelector('.game-workspace, .setup-screen');
+        note.style.top = inGame ? 'calc(env(safe-area-inset-top) + 8px)' : 'auto';
+        note.style.bottom = inGame ? 'auto' : 'calc(env(safe-area-inset-bottom) + 16px)';
         note.textContent = text;
         note.onclick = onTap || null;
         note.style.pointerEvents = onTap ? 'auto' : 'none';

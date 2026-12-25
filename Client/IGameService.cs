@@ -95,6 +95,14 @@ public interface IGameService
     public event EventHandler<Location> OnLocationSelectedWithShiftAndWithCtrlOrAlt;
 
     public void LocationClick(LocationEventArgs? e);
+
+    /// <summary>The choice that waits for a tap on the map, if any.</summary>
+    public MapPick? MapPick { get; }
+
+    public void PickOnMap(MapPick pick);
+
+    /// <param name="owner">If given, only a choice of this owner is dropped.</param>
+    public void StopPickingOnMap(object? owner = null);
     
     //Authentication
     

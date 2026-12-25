@@ -2600,7 +2600,7 @@ select.ui-form-select option { background: #23211d; color: var(--ivory); }
     .bwl-unit { display: contents; }
     .bwl-center { grid-column: 1 / -1; justify-self: center; min-width: 0; max-width: 100%; }
     .bwl-unit.is-editing .bwl-center { justify-self: start; }
-    .bwl-tag { max-width: 100%; margin-left: 0; padding: 3px 3px 3px 8px; transform: none; }
+    .bwl-tag { max-width: 100%; margin-left: 0; gap: 6px; padding: 3px 3px 3px 7px; transform: none; }
     .bwl-tag, .bwl-wheel { cursor: default; touch-action: pan-y; }
     .bwl-tag .battle-wheel-grip { display: none; }
 
@@ -2716,5 +2716,43 @@ select.ui-form-select option { background: #23211d; color: var(--ivory); }
     .victory-sparks span, .victory-emblem::before { animation-iteration-count: 3 !important; }
     .player-hand-card.is-card-use-available:not(.is-battle-picked)::after { opacity: 0.5; }
     .whats-new-dot::after, .victory-sparks span { opacity: 0; }
+}
+
+/* Choosing on the map. A phone has no mouse for the hints, and its game controls cover the map: a button takes them out of the way. */
+.ui-select-field > .ui-btn.map-pick-button { display: none; }
+.bwl-tag-role-icon { display: none; }
+.bwl-tag-text .bwl-tag-role { font-size: inherit; }
+.pickable-locations { position: absolute; inset: 0; width: 100%; height: 100%; fill: rgba(255, 186, 50, 0.45); stroke: #ffd98a; stroke-width: 2.5; pointer-events: none; }
+@media (max-width: 760px) {
+    .click-hint, .map-click-help { display: none; }
+    .ui-select-field.has-map-pick { display: grid; grid-template-columns: minmax(0, auto) auto; gap: 0 8px; justify-content: start; align-items: center; }
+    .ui-select-field.has-map-pick > label { grid-column: 1 / -1; }
+    .ui-select-field > .ui-btn.map-pick-button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border-color: rgba(193, 167, 108, 0.45); background: rgba(255, 240, 210, 0.07); color: var(--brass-bright); font-weight: 700; }
+    .sheet-title.is-picking { color: #ffc65c; }
+
+    /* Names of territories get a line of their own when there is no room for them next to the buttons. Not during a battle: that has to fit on the screen. */
+    .game-rail .force-selection tr { display: flex; flex-wrap: wrap; align-items: center; }
+    .game-rail .force-selection-location { flex: 1 1 110px; font-size: 0.85rem; }
+    .game-rail .force-selection tr:has(.force-selection-location ~ td ~ td) .force-selection-location { flex-basis: 100%; padding-bottom: 0; }
+
+    .game-status-message, .game-status-message.is-condensed { -webkit-line-clamp: 4; line-clamp: 4; }
+    .game-rail .game-event-body > .game-event-actions { width: 100%; }
+    .mobile-card-piles .rail-card-piles { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px 2px; }
+    .mobile-card-piles .rail-pile-card { padding: 3px 0; }
+    .rail-pile-label { font-size: 0.66rem; }
+    .player-panel-section h3 { font-size: 0.66rem; letter-spacing: 0.06em; }
+    .sheet-handle .turn-activity-personal { font-size: 0.74rem; }
+    .map-report-dock { width: min(272px, calc(100% - 76px)); max-width: calc(100% - 76px); }
+    .map-report-nav { flex-basis: 28px; width: 28px; }
+    .map-report-title-log, .bwl-tag-role { display: none; }
+    .bwl-tag-text .bwl-tag-place { font-size: 0.69rem; line-height: 0.71rem; letter-spacing: 0; text-transform: none; }
+    .bwl-tag-role-icon { display: inline; margin-right: 1px; vertical-align: -2px; }
+
+    .game-rail .game-event-body .ui-form-check { margin: 0; }
+    .game-rail .game-event-body .ui-form-check-label { flex: 0 1 auto; padding: 8px 12px 8px 0; }
+    .game-rail .game-event-body .ui-form-check-input { flex: 0 0 auto; width: 20px; height: 20px; }
+
+    .ev-pill { min-height: 34px; padding: 6px 12px; font-size: 0.8rem; }
+    .ev-remove { width: 34px; height: 34px; line-height: 34px; }
 }
 @keyframes sheet-up { from { transform: translateY(45%); } }

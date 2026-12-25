@@ -422,9 +422,38 @@ public partial class Client : IGameService, IGameClient, IAsyncDisposable
     public event EventHandler<Location>? OnLocationSelectedWithShift;
     public event EventHandler<Location>? OnLocationSelectedWithShiftAndWithCtrlOrAlt;
 
+    public MapPick? MapPick { get; private set; }
+
+    public void PickOnMap(MapPick pick)
+    {
+        MapPick = pick;
+        Refresh(nameof(PickOnMap));
+    }
+
+    public void StopPickingOnMap(object? owner = null)
+    {
+        if (MapPick == null || (owner != null && MapPick.Owner != owner)) return;
+
+        MapPick = null;
+        Refresh(nameof(StopPickingOnMap));
+    }
+
     public void LocationClick(LocationEventArgs? e)
     {
         if (e?.Location is not { } location) return;
+
+        if (MapPick is { } pick)
+        {
+            pick.Missed = !pick.IsValid(location);
+            if (!pick.Missed)
+            {
+                MapPick = null;
+                pick.Choose(location);
+            }
+
+            Refresh(nameof(LocationClick));
+            return;
+        }
         
         if (e.ShiftKey)
         {

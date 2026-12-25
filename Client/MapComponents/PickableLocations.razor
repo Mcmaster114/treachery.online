@@ -1,0 +1,12 @@
+@inherits MapComponent
+
+@* Shows what can be chosen while the game waits for a tap on the map. Uses the clipping areas of Planet. *@
+@if (Client.MapPick is { } pick)
+{
+    <svg class="pickable-locations" viewBox="0 0 @Client.CurrentSkin.MapDimensions.X @Client.CurrentSkin.MapDimensions.Y" aria-hidden="true">
+        @foreach (var location in Game.Map.Locations(false).Where(l => l != Game.Map.HiddenMobileStronghold && l is not DiscoveredLocation && pick.IsValid(l)))
+        {
+            <g clip-path="url(#clipOfSector@(location.Sector))"><path d="@Client.CurrentSkin.GetTerritoryBorder(location.Territory)"/></g>
+        }
+    </svg>
+}

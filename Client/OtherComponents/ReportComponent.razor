@@ -13,15 +13,16 @@
     var reports = AllReports;
     var index = DisplayedIndex(reports);
     var isHistory = index < reports.Count - 1;
-    var title = DisplayedReport is { } shown ? $"{(isHistory ? $"T{shown.Turn} · " : "")}{Client.CurrentSkin.Describe(shown.About)} log" : "Log";
+    var title = DisplayedReport is { } shown ? $"{(isHistory ? $"T{shown.Turn} · " : "")}{Client.CurrentSkin.Describe(shown.About)}" : null;
+    var fullTitle = title == null ? "Log" : $"{title} log";
 
-    <section class="map-report-panel @(_isCollapsed ? "is-collapsed" : "") @(_isExpanded ? "is-expanded" : "") @(isHistory ? "is-history" : "")" aria-label="@title" @ref="_panelElement">
+    <section class="map-report-panel @(_isCollapsed ? "is-collapsed" : "") @(_isExpanded ? "is-expanded" : "") @(isHistory ? "is-history" : "")" aria-label="@fullTitle" @ref="_panelElement">
         <div class="map-report-resize map-report-resize-y" data-resize="y" aria-hidden="true" title="Drag to resize, double-click to reset"></div>
         <div class="map-report-resize map-report-resize-x" data-resize="x" aria-hidden="true" title="Drag to resize, double-click to reset"></div>
         <div class="map-report-resize map-report-resize-xy" data-resize="xy" aria-hidden="true" title="Drag to resize, double-click to reset"></div>
         <header class="map-report-header">
             <button class="map-report-toggle" type="button" aria-expanded="@(!_isCollapsed && _isExpanded)" @onclick="ToggleExpanded">
-                <span class="map-report-title" title="@title">@title</span>
+                <span class="map-report-title" title="@fullTitle">@(title ?? fullTitle)@if (title != null) {<span class="map-report-title-log"> log</span>}</span>
                 <span class="map-report-chevron" aria-hidden="true">@(_isExpanded ? "⌄" : "⌃")</span>
             </button>
             @if (!_isCollapsed && reports.Count > 1)

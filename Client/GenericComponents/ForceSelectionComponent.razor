@@ -7,7 +7,7 @@
  * received a copy of the GNU General Public License along with this program. If not, see <http://www.gnu.org/licenses/>.
 *@
 
-<table class="ui-table ui-table-borderless ui-table-sm ui-m-0 ui-w-auto">
+<table class="ui-table ui-table-borderless ui-table-sm ui-m-0 ui-w-auto force-selection">
     <tbody>
 
         @foreach (var l in Locations)
@@ -16,7 +16,7 @@
 
                 @if (AlwaysShowLocation || Locations.Count() > 1)
                 {
-                    <td class="ui-ps-0 ui-bg-transparent ui-align-middle">@Client.CurrentSkin.Describe(l)</td>
+                    <td class="ui-ps-0 ui-bg-transparent ui-align-middle force-selection-location">@Client.CurrentSkin.Describe(l)</td>
                 }
 
                 @if (MaySelectFromStorm || !Game.IsInStorm(l)) {

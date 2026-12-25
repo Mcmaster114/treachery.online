@@ -1,5 +1,6 @@
 using System.Reflection;
 using Microsoft.AspNetCore.Components.Web;
+using NSubstitute;
 using Treachery.Client.Pages;
 
 namespace Treachery.Client.Test;
@@ -10,7 +11,7 @@ public sealed class MobileSheetTests
     [TestMethod]
     public void VerticalSwipesOpenAndCloseWithoutSyntheticClickTogglingAgain()
     {
-        var page = new Main();
+        var page = Page();
         Start(page, 100, 100);
         End(page, 100, 60);
         Assert.IsTrue(Expanded(page));
@@ -27,7 +28,7 @@ public sealed class MobileSheetTests
     [TestMethod]
     public void TapsAndKeyboardActivationStillToggle()
     {
-        var page = new Main();
+        var page = Page();
         Start(page, 100, 100);
         End(page, 102, 105);
         Click(page);
@@ -44,7 +45,7 @@ public sealed class MobileSheetTests
     [TestMethod]
     public void SwipeRequiresThirtyPixelsAndPredominantlyVerticalDirection()
     {
-        var page = new Main();
+        var page = Page();
         Start(page, 100, 100);
         End(page, 100, 71);
         Assert.IsFalse(Expanded(page));
@@ -59,7 +60,7 @@ public sealed class MobileSheetTests
     [TestMethod]
     public void CancelledAndMultiTouchGesturesDoNotToggle()
     {
-        var page = new Main();
+        var page = Page();
         Start(page, 100, 100);
         Invoke(page, "CancelSheetSwipe");
         End(page, 100, 50);
@@ -71,6 +72,27 @@ public sealed class MobileSheetTests
         });
         End(page, 100, 50);
         Assert.IsFalse(Expanded(page));
+    }
+
+    [TestMethod]
+    public void TapOnTheBarDuringAChoiceOnTheMapBringsTheControlsBack()
+    {
+        var client = Substitute.For<IGameService>();
+        var page = Page(client);
+        Click(page);
+        client.MapPick.Returns(new MapPick { Owner = this, IsValid = _ => true, Choose = _ => { } });
+
+        Click(page);
+
+        client.Received(1).StopPickingOnMap();
+        Assert.IsTrue(Expanded(page), "They were only out of the way for the choice.");
+    }
+
+    private static Main Page(IGameService? client = null)
+    {
+        var page = new Main();
+        typeof(Main).GetProperty("Client", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(page, client ?? Substitute.For<IGameService>());
+        return page;
     }
 
     private static TouchPoint Point(double x, double y) => new() { ClientX = x, ClientY = y };

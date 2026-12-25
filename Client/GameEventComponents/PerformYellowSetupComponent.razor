@@ -19,6 +19,7 @@
 
         <ButtonRowComponent Confirm="Confirm" ConfirmError="@Validation" />
 
+        <div class="map-click-help">
         <div>You can use the planet map:</div>
         <div>Add @Client.CurrentSkin.Describe(Player.Force): <ClickHintComponent Button="ClickHintButton.Lmb" /></div>
         <div>Remove @Client.CurrentSkin.Describe(Player.Force): <ClickHintComponent Button="ClickHintButton.Lmb" Modifier="ClickHintModifier.Shift" /></div>
@@ -28,6 +29,7 @@
             <div>Add @Client.CurrentSkin.Describe(Player.SpecialForce): <ClickHintComponent Button="ClickHintButton.Lmb" Modifier="ClickHintModifier.Ctrl" /> </div>
             <div>Remove @Client.CurrentSkin.Describe(Player.SpecialForce): <ClickHintComponent Button="ClickHintButton.Lmb" Modifier="ClickHintModifier.Ctrl | ClickHintModifier.Shift" /></div>
         }
+        </div>
 
     </Body>
 

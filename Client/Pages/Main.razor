@@ -177,15 +177,21 @@ else
             </div>
         </section>
         @{
+            var picking = Client.MapPick != null;
+            var sheetExpanded = _phoneSheetExpanded && !picking;
             var canContinue = !Client.IsObserver && Client.Actions.Contains(typeof(EndPhase));
             var continueOnMap = canContinue && !_phoneSheetExpanded;
             var openChoices = continueOnMap ? GameStatusComponent.ChoicesLostByContinuing(Client.Actions) : 0;
         }
-        <aside class="game-rail @(Client.IsObserver ?"observer-rail" : "") @( _phoneSheetExpanded ? "sheet-expanded" : "sheet-collapsed")" aria-label="Game controls">
-            <button class="sheet-handle" type="button" aria-expanded="@_phoneSheetExpanded" @onclick="TogglePhoneSheet"
+        <aside class="game-rail @(Client.IsObserver ?"observer-rail" : "") @(sheetExpanded ? "sheet-expanded" : "sheet-collapsed")" aria-label="Game controls">
+            <button class="sheet-handle" type="button" aria-expanded="@sheetExpanded" @onclick="TogglePhoneSheet"
                     @ontouchstart="StartSheetSwipe" @ontouchend="EndSheetSwipe" @ontouchcancel="CancelSheetSwipe">
                 <span class="sheet-grip" aria-hidden="true"></span>
-                @if (continueOnMap)
+                @if (picking)
+                {
+                    <span class="sheet-title is-picking">@(Client.MapPick!.Missed ? "Not possible there" : "Tap a territory")</span>
+                }
+                else if (continueOnMap)
                 {
                     @* The Continue button below covers this part of the bar. *@
                     <span class="sheet-title"></span>
@@ -198,7 +204,7 @@ else
                 {
                     <span class="sheet-title">Game controls</span>
                 }
-                <span class="sheet-toggle-label @(openChoices > 0 ? "has-choices" : "")">@(_phoneSheetExpanded ? "Hide" : openChoices == 0 ? "Show" : openChoices == 1 ? "1 choice" : $"{openChoices} choices")</span>
+                <span class="sheet-toggle-label @(openChoices > 0 ? "has-choices" : "")">@(picking ? "Cancel" : _phoneSheetExpanded ? "Hide" : openChoices == 0 ? "Show" : openChoices == 1 ? "1 choice" : $"{openChoices} choices")</span>
             </button>
             @if (continueOnMap)
             {
@@ -333,7 +339,9 @@ else
             return;
         }
 
-        _phoneSheetExpanded = !_phoneSheetExpanded;
+        // The controls come back by themselves after a choice on the map.
+        if (Client.MapPick != null) Client.StopPickingOnMap();
+        else _phoneSheetExpanded = !_phoneSheetExpanded;
     }
 
     private void StartSheetSwipe(TouchEventArgs e)
@@ -354,6 +362,7 @@ else
         var dy = e.ChangedTouches[0].ClientY - start.Value.Y;
         if (Math.Abs(dy) < 30 || Math.Abs(dy) <= Math.Abs(dx)) return;
 
+        Client.StopPickingOnMap();
         _phoneSheetExpanded = dy < 0;
         _suppressSheetClickUntil = DateTime.UtcNow.AddMilliseconds(500);
     }
