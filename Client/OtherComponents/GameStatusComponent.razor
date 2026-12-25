@@ -6,6 +6,7 @@
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details. You should have
  * received a copy of the GNU General Public License along with this program. If not, see <http://www.gnu.org/licenses/>.
 *@
+@using Microsoft.AspNetCore.Components.Sections
 @inherits GameEventComponent<EndPhase>
 
 <div class="ui-card ui-p-0 ui-mb-2 game-status-panel @(Client.Status?.WaitingForMe(Player, Client.IsHost) == true ? "is-mine" : "")">
@@ -59,7 +60,34 @@
 
 </div>
 
+@* On a phone this is shown in the bar below the map while the game controls are hidden (see Main). *@
+<SectionContent SectionName="@MapContinueSection">
+    @if (AutoConfirm)
+    {
+        <button type="button" class="map-continue is-auto" title="Stop continuing automatically" @onclick="ToggleAutoConfirm">Auto · tap to stop</button>
+    }
+    else if (CanEndPhase && Client.Status != null)
+    {
+        var error = Validation;
+        <button type="button" class="map-continue" disabled="@(error != null)" title="@(error?.ToString(Client.CurrentSkin))" @onclick="ContinueFromMap">Continue</button>
+    }
+</SectionContent>
+
 @code {
+
+    public const string MapContinueSection = "map-continue";
+
+    // What a player can only do before continuing. On the map the panels offering these are out of sight, so the bar mentions them.
+    // Options that stay open, like deals, donations and most cards, are left out: some are open nearly all the time.
+    private static readonly HashSet<Type> LostByContinuing =
+    [
+        typeof(CharityClaimed), typeof(Revival), typeof(RequestPurpleRevival), typeof(AcceptOrCancelPurpleRevival), typeof(RecruitsPlayed),
+        typeof(AllianceOffered), typeof(AmbassadorPlaced), typeof(TerrorPlanted), typeof(ExtortionPrevented), typeof(BrownEconomics),
+        typeof(RedDiscarded), typeof(ReplacedCardWon), typeof(VendettaStarted), typeof(DiscoveryEntered), typeof(DiscoveryRevealed),
+        typeof(TestingStationUsed), typeof(StormSpellPlayed), typeof(MetheorPlayed), typeof(ThumperPlayed), typeof(HarvesterPlayed)
+    ];
+
+    public static int ChoicesLostByContinuing(IEnumerable<Type> actions) => actions.Count(LostByContinuing.Contains);
 
     [Parameter] public bool CanEndPhase { get; set; }
 
@@ -108,6 +136,41 @@
         await base.RedrawAsync();
 
         _previousPhase = Game.CurrentPhase;
+    }
+
+    // The button stays in the same place while phases go by, so a double tap would skip one, and a tap meant for what the bar showed
+    // just before would continue the game. Taps that quickly after a change are therefore ignored.
+    private static readonly TimeSpan MapTapGuard = TimeSpan.FromMilliseconds(400);
+    private DateTime _mapTapsFrom;
+    private (bool CanEndPhase, Phase Phase) _mapState;
+    private bool _continuingFromMap;
+
+    // After each render rather than when parameters are set: the parameters stay the same when one phase that can be continued follows another.
+    protected override void OnAfterRender(bool firstRender) => GuardMapTaps();
+
+    private void GuardMapTaps()
+    {
+        var state = (CanEndPhase, Client.Game?.CurrentPhase ?? Phase.None);
+        if (state == _mapState) return;
+        _mapState = state;
+        _mapTapsFrom = DateTime.UtcNow + MapTapGuard;
+    }
+
+    private async Task ContinueFromMap()
+    {
+        GuardMapTaps();
+        if (_continuingFromMap || !CanEndPhase || DateTime.UtcNow < _mapTapsFrom) return;
+
+        _continuingFromMap = true;
+        try
+        {
+            await Confirm();
+        }
+        finally
+        {
+            _continuingFromMap = false;
+            _mapTapsFrom = DateTime.UtcNow + MapTapGuard;
+        }
     }
 
     private void ToggleAutoConfirm() => AutoConfirm = !AutoConfirm;

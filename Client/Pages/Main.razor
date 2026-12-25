@@ -13,6 +13,7 @@
 @using Treachery.Client.MapComponents
 @using Treachery.Client.GameEventComponents
 @using System.IO
+@using Microsoft.AspNetCore.Components.Sections
 @implements IDisposable
 
 @if (_skinLoadError is not null)
@@ -172,11 +173,21 @@ else
                 <span>TURN @Client.Game!.CurrentTurn · @Client.CurrentSkin.Describe(Client.Game!.CurrentMainPhase)</span>
             </div>
         </section>
+        @{
+            var canContinue = !Client.IsObserver && Client.Actions.Contains(typeof(EndPhase));
+            var continueOnMap = canContinue && !_phoneSheetExpanded;
+            var openChoices = continueOnMap ? GameStatusComponent.ChoicesLostByContinuing(Client.Actions) : 0;
+        }
         <aside class="game-rail @(Client.IsObserver ?"observer-rail" : "") @( _phoneSheetExpanded ? "sheet-expanded" : "sheet-collapsed")" aria-label="Game controls">
             <button class="sheet-handle" type="button" aria-expanded="@_phoneSheetExpanded" @onclick="TogglePhoneSheet"
                     @ontouchstart="StartSheetSwipe" @ontouchend="EndSheetSwipe" @ontouchcancel="CancelSheetSwipe">
                 <span class="sheet-grip" aria-hidden="true"></span>
-                @if (!_phoneSheetExpanded && Client.Status?.WaitingForMe(Client.Player, Client.IsHost) == true)
+                @if (continueOnMap)
+                {
+                    @* The Continue button below covers this part of the bar. *@
+                    <span class="sheet-title"></span>
+                }
+                else if (!_phoneSheetExpanded && Client.Status?.WaitingForMe(Client.Player, Client.IsHost) == true)
                 {
                     <TurnActivityIndicator />
                 }
@@ -184,8 +195,14 @@ else
                 {
                     <span class="sheet-title">Game controls</span>
                 }
-                <span class="sheet-toggle-label">@(_phoneSheetExpanded ? "Hide" : "Show")</span>
+                <span class="sheet-toggle-label @(openChoices > 0 ? "has-choices" : "")">@(_phoneSheetExpanded ? "Hide" : openChoices == 0 ? "Show" : openChoices == 1 ? "1 choice" : $"{openChoices} choices")</span>
             </button>
+            @if (continueOnMap)
+            {
+                <div class="sheet-continue" @ontouchstart="StartSheetSwipe" @ontouchend="EndSheetSwipe" @ontouchcancel="CancelSheetSwipe">
+                    <SectionOutlet SectionName="@GameStatusComponent.MapContinueSection" />
+                </div>
+            }
             <div class="rail-topbar">
                 <div class="rail-phase-info">
                     <span class="eyebrow rail-turn">TURN @Client.Game.CurrentTurn</span>
@@ -200,7 +217,7 @@ else
                 <TurnActivityIndicator />
             </div>
             <div class="game-rail-content">
-                <GameStatusComponent CanEndPhase="@(!Client.IsObserver && Client.Actions.Contains(typeof(EndPhase)))" />
+                <GameStatusComponent CanEndPhase="@canContinue" />
                 <div class="game-rail-scroll">
                     <ActionPanel/>
                     <div class="mobile-card-piles">

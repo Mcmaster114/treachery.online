@@ -957,7 +957,7 @@ svg {
 .player-panel-terror-list { display: flex; flex-wrap: wrap; gap: 2px 8px; margin: 2px 0 0; padding: 0; list-style: none; }
 .player-panel-terror-list > li { min-width: 0; overflow-wrap: anywhere; }
 .player-panel-faction-note > span svg { display: inline-block; margin: -0.2em 1px 0; vertical-align: middle; }
-.phone-menu-toggle, .sheet-handle, .mobile-game-topbar { display: none; }
+.phone-menu-toggle, .sheet-handle, .sheet-continue, .mobile-game-topbar { display: none; }
 .cursor-hand { cursor: pointer; }
 
 @media (min-width: 1200px) {
@@ -1858,7 +1858,10 @@ svg {
     .flash-items { gap: 16px; }
     .flash-item { --w: clamp(90px, min(40vw, calc(84vw / var(--flash-count, 1))), 200px); }
     /* Room for long messages, and never so many panels at once that they run off the screen. */
-    .flash-stage { align-content: safe center; }
+    .flash-stage { align-content: safe center; gap: 10px; padding: 12px 12px 56px; }
+    /* Two at once have to fit above the bar with the game controls. */
+    .flash-stage:has(.flash-panel ~ .flash-panel) .flash-panel { padding: 12px 14px 16px; }
+    .flash-stage:has(.flash-panel ~ .flash-panel) .flash-item { --w: clamp(76px, min(28vw, calc(84vw / var(--flash-count, 1))), 200px); gap: 8px; }
     .flash-panel:nth-last-child(n + 3) { display: none; }
     .flash-item { width: auto; min-width: var(--w); max-width: 100%; }
     .flash-item-frame { width: var(--w); }
@@ -2107,7 +2110,18 @@ button.communications-user:hover { background: rgba(255, 255, 255, 0.045); }
     .sheet-handle .turn-activity-personal-logo { --turn-logo: 20px; }
     .sheet-grip { width: 36px; height: 4px; border-radius: 4px; background: #8d8062; }
     .sheet-title { font-size: 0.85rem; font-weight: 750; }
+    /* A pop-up must not keep the game from being continued. */
+    .game-workspace:has(.flash-stage):has(.sheet-continue) .game-rail.sheet-collapsed { z-index: 1561; }
     .sheet-toggle-label { color: var(--brass-bright); font-size: 0.75rem; text-align: right; }
+    .sheet-toggle-label.has-choices { color: #ffc65c; font-weight: 750; }
+    .sheet-toggle-label.has-choices::before { display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--spice); box-shadow: 0 0 6px var(--spice); vertical-align: 1px; content: ""; }
+    /* Lies over the middle of the bar; around the button the bar itself can still be tapped. */
+    .sheet-continue { position: absolute; z-index: 1; top: 0; left: 50%; display: flex; align-items: center; height: 44px; transform: translateX(-50%); pointer-events: none; }
+    .map-continue { position: relative; min-width: 148px; height: 36px; padding: 0 16px; border: 1px solid rgba(240, 200, 130, 0.55); border-radius: 9px; background: linear-gradient(180deg, #e0a35d, #b9702e); box-shadow: inset 0 1px 0 rgba(255, 240, 210, 0.35), 0 2px 8px rgba(213, 138, 66, 0.25); color: #1d1913; font-size: 0.92rem; font-weight: 750; white-space: nowrap; cursor: pointer; pointer-events: auto; touch-action: none; }
+    .map-continue::after { position: absolute; inset: -5px -10px; content: ""; }
+    .map-continue:active:not(:disabled) { background: linear-gradient(180deg, #c98c4b, #9f5f26); }
+    .map-continue:disabled { background: #4a4438; color: #b9b09c; }
+    .map-continue.is-auto { background: #4a4438; color: #f2d7a6; font-size: 0.82rem; }
     .game-rail .rail-topbar { display: none; }
     .game-rail.sheet-collapsed .game-rail-content { visibility: hidden; }
     .mobile-game-topbar {
