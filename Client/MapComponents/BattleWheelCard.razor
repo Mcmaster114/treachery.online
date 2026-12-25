@@ -12,8 +12,8 @@
     A free-standing, draggable battle wheel. Pending decisions slide out from behind the wheel on parchment flaps:
     start-of-battle decisions on the left, end-of-battle decisions on the right.
 *@
-<section class="bwl-unit @(Frame.IsAggressor ? "is-aggressor" : "is-defender") @(Frame.IsActive ? "is-active" : "") @(LeftFlap != null ? "has-left" : "") @(RightFlap != null ? "has-right" : "")"
-         data-draggable="@Frame.DragKey" @ref="_element" aria-label="@($"Battle wheel of {Name(Frame.Combatant)}")">
+<section class="bwl-unit @(Frame.IsAggressor ? "is-aggressor" : "is-defender") @(Frame.IsActive ? "is-active" : "") @(Editing ? "is-editing" : "") @(LeftFlap != null ? "has-left" : "") @(RightFlap != null ? "has-right" : "")"
+         data-lines="@Lines" data-draggable="@Frame.DragKey" @ref="_element" aria-label="@($"Battle wheel of {Name(Frame.Combatant)}")">
 
     @if (LeftFlap != null)
     {
@@ -76,6 +76,14 @@
 
     [Parameter]
     public bool PresciencePreview { get; set; }
+
+    /// <summary>The player is still working on this wheel's battle plan.</summary>
+    [Parameter]
+    public bool Editing { get; set; }
+
+    /// <summary>Roughly how many lines the flaps hold above the Battle! button. On a phone the wheel makes room for them.</summary>
+    [Parameter]
+    public int Lines { get; set; }
 
     [Parameter]
     public RenderFragment? LeftFlap { get; set; }

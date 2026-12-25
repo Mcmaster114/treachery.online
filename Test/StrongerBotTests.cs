@@ -357,6 +357,14 @@ public sealed class StrongerBotTests
         Assert.AreEqual(GameState.GetStateAsString(game), GameState.GetStateAsString(resumed));
         Assert.AreEqual(Summary(game), Summary(resumed));
 
+        // The solo client loads like this, to be able to show how far it is.
+        var steps = 0;
+        var (error, stepped) = Game.TryLoadInSteps(GameState.Load(saved), new Participation(), false, false, done => { steps = done; return Task.CompletedTask; }).GetAwaiter().GetResult();
+        Assert.IsNull(error);
+        Assert.AreEqual(game.History.Count, steps);
+        Assert.AreEqual(Summary(game), Summary(stepped!));
+        Assert.AreEqual(GameState.GetStateAsString(game), GameState.GetStateAsString(stepped!));
+
         static string Summary(Game g) => $"{g.CurrentTurn} {g.CurrentPhase} " + string.Join("; ", g.Players.Select(p =>
             $"{p.Faction} {p.Ally} {p.Resources} {p.ForcesInReserve} {p.ForcesKilled} {string.Join(",", p.TreacheryCards.Select(c => c.Id))} {string.Join(",", p.Leaders.Select(l => l.Id))}"));
     }

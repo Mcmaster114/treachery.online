@@ -70,18 +70,21 @@
 }
 
 <div class="bwl-layer @(hidden ? "is-hidden" : "")" style="--bwl-base:@Px(Client.CurrentSkin.BattleScreenWidth)">
+    @* On a phone this is the one box that scrolls, with the wheels and flaps laid out in it; elsewhere it is not there. *@
+    <div class="bwl-stage">
     @foreach (var card in cards)
     {
         var role = inBattle ? (card.IsAggressor ? "Aggressor" : "Defender") : null;
         var frame = new BattleWheelFrame(card.IsAggressor ? "battle-wheel-aggressor" : "battle-wheel-defender", card.Combatant, card.IsAggressor, role, territoryName, card.IsActive, hidden);
+        var lines = card.IsHost ? actions.Where(a => a != typeof(Battle)).Sum(LinesOf) : 0;
 
         if (card.Editing)
         {
-            <BattleComponent @key="@frame.DragKey" Frame="frame" StartActions="@(card.IsHost ? startFlap : null)" EndActions="@(card.IsHost ? endFlap : null)" />
+            <BattleComponent @key="@frame.DragKey" Frame="frame" ActionLines="lines" StartActions="@(card.IsHost ? startFlap : null)" EndActions="@(card.IsHost ? endFlap : null)" />
         }
         else
         {
-            <BattleWheelCard @key="@frame.DragKey" Frame="frame" PresciencePreview="card.PresciencePreview" LeftFlap="@(card.IsHost ? startFlap : null)" RightFlap="@(card.IsHost ? endFlap : null)">
+            <BattleWheelCard @key="@frame.DragKey" Frame="frame" Lines="lines" PresciencePreview="card.PresciencePreview" LeftFlap="@(card.IsHost ? startFlap : null)" RightFlap="@(card.IsHost ? endFlap : null)">
                 <Wheel>
                     <div class="bwl-face">
                         <div class="bwl-board">
@@ -112,6 +115,7 @@
             </BattleWheelCard>
         }
     }
+    </div>
 </div>
 @if (hidden)
 {
@@ -132,6 +136,14 @@
         Battle? Plan, bool ShowEntirePlan, bool PresciencePreview, Battle? OpponentPlan, bool TraitorCalled, bool Facedanced, string Note);
 
     private static string Px(double x) => Utilities.Px(x);
+
+    /// <summary>See <see cref="BattleWheelCard.Lines"/>.</summary>
+    private static int LinesOf(Type action) => action.Name switch
+    {
+        nameof(FaceDanced) => 5,
+        nameof(Prescience) or nameof(Voice) => 3,
+        _ => 1
+    };
 
     protected override void OnInitialized()
     {

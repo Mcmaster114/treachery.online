@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Linq;
 using Treachery.Bots;
 
@@ -13,6 +14,7 @@ public partial class Client
     private const int LocalUser = 1;
     private int _localRevision;
     private bool _saveWarningShown;
+    private bool _opening;
     private readonly BotTeam _localBots = new((game, player) => new StrongerBot(game, player, BotParameters.GetDefaultParameters(player.Faction)));
     private readonly GameStateWriter _localSave = new();
 
@@ -69,12 +71,31 @@ public partial class Client
     private async Task<string?> OpenLocal(string name, string? state, string? skin,
         string? id = null, Participation? participation = null)
     {
+        if (_opening) return null;
+        _opening = true;
+        // Bots of a game that is still open have to wait, or they would play on while the other one loads.
+        var revision = ++_localRevision;
+        try
+        {
+            var error = await ReplaceLocal(name, state, skin, id, participation);
+            if (error != null && revision == _localRevision) LetBotsPlay(revision);
+            return error;
+        }
+        finally
+        {
+            _opening = false;
+            await Browser.HideSoloProgress();
+        }
+    }
+
+    private async Task<string?> ReplaceLocal(string name, string? state, string? skin, string? id, Participation? participation)
+    {
         var game = new Game();
         if (!string.IsNullOrEmpty(state))
         {
             try
             {
-                var error = Game.TryLoad(GameState.Load(state), participation ?? new Participation(), false, false, out game);
+                (var error, game) = await ReplayLocal(state, participation ?? new Participation());
                 if (error != null || game == null) return error?.ToString(CurrentSkin) ?? "Invalid game file.";
             }
             catch (Exception) { return "Could not read this game file."; }
@@ -92,6 +113,25 @@ public partial class Client
         ReseatRequested = false;
         if (!string.IsNullOrEmpty(skin)) await HandleSetSkin(skin);
         return await ChangeLocal(PerformPostEventTasks());
+    }
+
+    /// <summary>
+    /// Opening a game replays all of its moves, which takes a phone seconds. A pause now and then lets the screen show how far it is.
+    /// </summary>
+    private async Task<(Message? Error, Game? Game)> ReplayLocal(string state, Participation participation)
+    {
+        await Browser.ShowSoloProgress(0);
+        await Task.Delay(30);
+        var saved = GameState.Load(state);
+        var total = saved.Events.Count();
+        var sincePause = Stopwatch.StartNew();
+        return await Game.TryLoadInSteps(saved, participation, false, false, async done =>
+        {
+            if (sincePause.ElapsedMilliseconds < 50) return;
+            await Browser.ShowSoloProgress(100 * done / total);
+            await Task.Delay(1);
+            sincePause.Restart();
+        });
     }
 
     private async Task<string?> SubmitLocal(GameEvent action, bool host)
@@ -131,9 +171,13 @@ public partial class Client
             catch (Exception) { await WarnAboutStorage(); }
         }
         await update;
-        if (revision == _localRevision && InGame && Player != null && Game.Participation.BotsSpeed > 0)
-            _ = PlayLocalBot(Game, revision);
+        if (revision == _localRevision) LetBotsPlay(revision);
         return null;
+    }
+
+    private void LetBotsPlay(int revision)
+    {
+        if (InGame && Player != null && Game.Participation.BotsSpeed > 0) _ = PlayLocalBot(Game, revision);
     }
 
     private async Task PlayLocalBot(Game game, int revision)

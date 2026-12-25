@@ -40,7 +40,7 @@ The packaged site keeps an offline copy on the device once it has been opened fr
 
 After that, play from the Home Screen icon. a-Shell is only needed again to install a new build: replace the folder, run the server, and open the app. It saves the new build and then changes over to it by itself; in an open game it asks first. The lobby shows the version that is running, which `package-solo.py` prints. The rulebook PDFs are not in the offline copy; open them from the folder in Files.
 
-Tap a control to use it. Touch and hold a leader, card or faction to see its details. **Continue** is also in the bar below the map; the bar mentions choices that you would lose by continuing.
+Tap a control to use it. Touch and hold a leader, card or faction to see its details. **Continue** is also in the bar below the map; the bar mentions choices that you would lose by continuing. Pinch with two fingers to zoom the map and drag it with one; **Whole map** goes back.
 
 Started games are saved in the Home Screen app's storage after each move, separately from Safari. Use **File → Save to file** for a portable backup before deleting the app or moving to another device. The build omits the music tracks.
 

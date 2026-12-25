@@ -37,3 +37,24 @@ window.soloStore = (() => {
         })
     };
 })();
+
+// Covers the screen while a saved game is replayed; without a percentage it goes away.
+window.ShowSoloProgress = percent => {
+    let cover = document.getElementById("solo-progress");
+    if (percent === null) {
+        if (!cover) return;
+        // Taps made while the game was busy arrive now. They must still find the cover, not what is under it.
+        cover.removeAttribute("id");
+        cover.className = "solo-progress-done";
+        setTimeout(() => cover.remove(), 150);
+        return;
+    }
+    if (!cover) {
+        cover = document.createElement("div");
+        cover.id = "solo-progress";
+        cover.setAttribute("role", "status");
+        cover.innerHTML = '<div><p>Opening your game…</p><progress max="100"></progress></div>';
+        document.body.appendChild(cover);
+    }
+    cover.querySelector("progress").value = percent;
+};

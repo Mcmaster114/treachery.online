@@ -7,6 +7,8 @@
  * received a copy of the GNU General Public License along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+using System.Threading.Tasks;
+
 namespace Treachery.Shared;
 
 public partial class Game
@@ -725,13 +727,8 @@ public partial class Game
             var nr = 0;
             foreach (var e in state.Events)
             {
-                e.Initialize(result);
-
-                var message = e.Execute(performValidation, isHost);
-                if (message != null)
-                {
-                    return Message.Express(e.GetType().Name, "(", nr, "):", message); 
-                }
+                var message = Replay(result, e, nr, performValidation, isHost);
+                if (message != null) return message;
                 nr++;
             }
 
@@ -742,6 +739,40 @@ public partial class Game
             result = null;
             return Message.Express(e.Message);
         }
+    }
+
+    /// <summary>
+    /// Loads like <see cref="TryLoad"/>, but awaits <paramref name="afterEvent"/> (given the number of events done) after each event.
+    /// Replaying a long game takes seconds on a phone, and there it runs on the thread that also has to draw the screen.
+    /// </summary>
+    public static async Task<(Message? Error, Game? Game)> TryLoadInSteps(GameState state, Participation participation, bool performValidation, bool isHost, Func<int, Task> afterEvent)
+    {
+        try
+        {
+            var result = new Game(state.Version, participation);
+
+            var nr = 0;
+            foreach (var e in state.Events)
+            {
+                var message = Replay(result, e, nr, performValidation, isHost);
+                if (message != null) return (message, result);
+                nr++;
+                await afterEvent(nr);
+            }
+
+            return (null, result);
+        }
+        catch (Exception e)
+        {
+            return (Message.Express(e.Message), null);
+        }
+    }
+
+    private static Message? Replay(Game game, GameEvent e, int nr, bool performValidation, bool isHost)
+    {
+        e.Initialize(game);
+        var message = e.Execute(performValidation, isHost);
+        return message == null ? null : Message.Express(e.GetType().Name, "(", nr, "):", message);
     }
 
     internal void Log(params object?[] expression)

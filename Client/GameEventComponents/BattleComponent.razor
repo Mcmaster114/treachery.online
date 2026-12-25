@@ -62,9 +62,12 @@
     var skin = Client.CurrentSkin;
     var plan = ConfirmedResult;
     var opponentPlan = Frame.IsAggressor ? Game.DefenderPlan : Game.AggressorPlan;
+
+    var seesOpponent = (Faction == Faction.Green || Player.Ally == Faction.Green) && Game.CurrentPhase != Phase.KaramaResponse;
+    var foreseen = new[] { Game.CurrentPrescience?.Aspect, Game.CurrentNexusPrescience?.GreenPrescienceAspect }.OfType<PrescienceAspect>().ToArray();
 }
 
-<BattleWheelCard Frame="Frame" LeftTitle="Battle plan" RightFlap="EndActions">
+<BattleWheelCard Frame="Frame" LeftTitle="Battle plan" RightFlap="EndActions" Editing="true" Lines="@(ActionLines + (mayUseMessiah ? 1 : 0) + (Game.CurrentVoice != null ? 1 : 0) + (seesOpponent ? Game.GreenKarma ? 2 : foreseen.Length : 0))">
 <Wheel>
 <div class="bwl-face">
     <div class="bwl-board">
@@ -238,7 +241,7 @@
                 }
             }
 
-            @if ((Faction == Faction.Green || Player.Ally == Faction.Green) && Game.CurrentPhase != Phase.KaramaResponse)
+            @if (seesOpponent)
             {
                 var opponentBattlePlan = Game.SecondEdition && Game.GreenKarma
                     ? Game.CurrentBattle.PlanOf(Game.GoldenPathTarget) : Game.CurrentBattle.PlanOfOpponent(Faction);
@@ -258,13 +261,11 @@
                 }
                 else
                 {
-                    foreach (var aspect in new[] { Game.CurrentPrescience?.Aspect, Game.CurrentNexusPrescience?.GreenPrescienceAspect })
+                    foreach (var aspect in foreseen)
                     {
-                        if (aspect == null) continue;
-
                         if (opponentBattlePlan != null)
                         {
-                            <Hoverable Class="bw-chip bw-power is-good" Popover="@GetPopupForAspect(aspect.Value, opponentBattlePlan, false)"><FactionComponent Faction="Faction.Green" Diameter="22" /> Prescience · enemy @aspect: <strong>@GetTextForAspect(aspect.Value, opponentBattlePlan, false)</strong></Hoverable>
+                            <Hoverable Class="bw-chip bw-power is-good" Popover="@GetPopupForAspect(aspect, opponentBattlePlan, false)"><FactionComponent Faction="Faction.Green" Diameter="22" /> Prescience · enemy @aspect: <strong>@GetTextForAspect(aspect, opponentBattlePlan, false)</strong></Hoverable>
                         }
                         else
                         {
@@ -319,6 +320,10 @@
 
     [Parameter, EditorRequired]
     public BattleWheelFrame Frame { get; set; } = null!;
+
+    /// <summary>The lines taken by the other decisions, see <see cref="BattleWheelCard.Lines"/>.</summary>
+    [Parameter]
+    public int ActionLines { get; set; }
 
     [Parameter]
     public RenderFragment? StartActions { get; set; }

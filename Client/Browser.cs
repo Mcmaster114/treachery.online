@@ -22,6 +22,8 @@ public class Browser(IJSRuntime jsRuntime)
     internal ValueTask RemoveSoloGame(string id) => jsRuntime.InvokeVoidAsync("soloStore.remove", id);
 #pragma warning restore BL0016
     internal Task ShowSoloError(string message) => JsInvoke("alert", message);
+    internal Task ShowSoloProgress(int percent) => JsInvoke("ShowSoloProgress", percent);
+    internal Task HideSoloProgress() => JsInvoke("ShowSoloProgress", (object?)null);
 
     private LocalStorage Storage { get; } = new(jsRuntime);
 

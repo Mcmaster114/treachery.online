@@ -28,6 +28,12 @@ html, body {
 
 /* Pinch zoom stays available, but two quick taps are two taps, not a double-tap zoom that swallows the second one. */
 html { touch-action: manipulation; }
+/* A phone zooms the map instead of the page (see mapZoom in index.html). For every element, since a box that scrolls starts anew. */
+@media (max-width: 760px) { :where(*) { touch-action: pan-x pan-y; } }
+.map-zoom-reset { display: none; }
+#solo-progress, .solo-progress-done { position: fixed; z-index: 3000; inset: 0; display: grid; place-items: center; background: rgba(23, 22, 20, 0.86); color: #f1e2bd; font: 650 1rem/1.4 "Segoe UI", system-ui, sans-serif; text-align: center; touch-action: none; }
+#solo-progress p, .solo-progress-done p { margin: 0 0 12px; }
+#solo-progress progress, .solo-progress-done progress { width: 200px; height: 8px; accent-color: #d58a42; }
 
 img { -webkit-user-drag: none; }
 
@@ -2097,12 +2103,15 @@ button.communications-user:hover { background: rgba(255, 255, 255, 0.045); }
     .lobby-tab { min-width: 0; padding: 4px; border-radius: 10px; white-space: normal; }
     .lobby-tab, .lobby-screen .ui-btn, .setup-screen select, .game-rail .ui-button-row .ui-btn { min-height: 44px; }
     .setup-basics { gap: 12px 8px; }
-    .setup-screen select, .game-rail select, .game-rail input, .menu-dropdown input { font-size: 16px; }
+    /* iOS zooms the page in on any field with smaller text, and leaves it like that. */
+    select, textarea, input:not([type="checkbox"], [type="radio"], [type="range"]) { font-size: 16px !important; }
     .setup-options .ui-form-check-label { padding: 6px 0; }
     .game-rail.sheet-expanded { height: calc(100dvh - 50px); background: var(--charcoal); }
     .continue-split > button { min-height: 44px; }
     .rail-pile-count { font: 700 13px/1.2 Arial, sans-serif; font-variant-numeric: tabular-nums; }
     .map-stage { position: absolute; inset: 0; border: 0; border-radius: 0; }
+    #planetmap, #mapdiv, .flash-stage { touch-action: none; }
+    .map-stage[data-zoomed] .map-zoom-reset { position: absolute; z-index: 5; top: 56px; right: 8px; display: block; min-height: 40px; padding: 0 14px; border: 1px solid rgba(193, 167, 108, 0.6); border-radius: 999px; background: rgba(36, 35, 33, 0.94); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5); color: var(--ivory); font-size: 0.86rem; font-weight: 700; touch-action: manipulation; }
     .game-rail { position: absolute; z-index: 5; right: 0; bottom: 0; left: 0; height: 45px; border: 1px solid var(--line); border-bottom: 0; border-radius: 16px 16px 0 0; transition: height 180ms ease; }
     .game-rail .sheet-handle { display: grid; flex: 0 0 44px; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; min-height: 44px; padding: 4px 14px; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--ivory); touch-action: none; }
     .sheet-handle .turn-activity-personal { height: 28px; gap: 8px; padding-right: 2px; font-size: 0.65rem; }
@@ -2342,7 +2351,8 @@ select.ui-form-select option { background: #23211d; color: var(--ivory); }
     container: bwl / size;
     pointer-events: none;
 }
-.bwl-layer.is-hidden > .bwl-unit { display: none; }
+.bwl-stage { display: contents; }
+.bwl-layer.is-hidden .bwl-unit { display: none; }
 .bwl-unit {
     --bwl-prescience-rgb: 99, 132, 46;
     --bwl-prescience-light-rgb: 193, 206, 171;
@@ -2579,26 +2589,79 @@ select.ui-form-select option { background: #23211d; color: var(--ivory); }
 }
 
 @media (max-width: 760px) {
-    .bwl-layer { --bwl-max: 0.8; --bwl-flap: 100%; inset: 88px 6px 66px; }
-    .bwl-unit, .bwl-unit.is-defender { right: 0; left: auto; flex-direction: column; align-items: stretch; }
-    .bwl-unit.is-active { --bwl-max: 1.1; left: 0; max-height: 100%; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
-    .bwl-tag { margin-left: 0; padding: 3px 3px 3px 6px; transform: none; }
-    /* Both card slots, and the forces to the left of the dial, have to fit across the screen. */
-    .bwl-unit.is-active .bwl-center { padding-left: 41px; }
-    .bwl-unit.is-active .bwl-tag { margin-left: -41px; }
-    /* The tag says "Your plan" already. Without this heading the Battle! button is on screen too. */
-    .bwl-flap[aria-label="Battle plan"] .bwl-flap-title { display: none; }
-    @container bwl (max-width: 410px) { .bwl-unit.is-active { --bwl-max: 0.95; } }
-    @container bwl (max-width: 355px) { .bwl-unit.is-active { --bwl-max: 0.88; } }
-    .bwl-unit:not(.is-active) .bwl-tag-text span, .bwl-unit:not(.is-active) .battle-wheel-hide span, .bwl-unit:not(.is-active) .battle-wheel-grip { display: none; }
-    .bwl-unit:not(.is-active) .bwl-tag-text .bwl-prescience-label { display: flex; }
-    .bwl-unit:not(.is-active) .battle-wheel-hide { padding: 5px; }
-    .bwl-flap, .bwl-flap.is-left, .bwl-flap.is-right { order: 1; width: 100%; max-height: none; margin: -6px 0 0; transform: none; animation-name: bwl-shove-down; }
-    .bwl-flap.is-right { order: 2; margin-top: 10px; }
-    .bwl-flap.is-left .bwl-parchment, .bwl-flap.is-right .bwl-parchment { padding: 18px 14px 14px; }
-    .bwl-flap.is-left .bwl-seal, .bwl-flap.is-right .bwl-seal { right: 12px; left: auto; }
-    .bwl-flap-title, .bwl-flap.is-right .bwl-flap-title { padding: 0 44px 8px 0; font-size: 0.95rem; }
-    .bwl-flap-body { overflow: visible; }
+    .bwl-layer { --bwl-max: 0.8; --bwl-flap: 100%; inset: 54px 0 50px; }
+    /* One box scrolls, wheels and flaps together. It has to take touches itself: iOS doesn't scroll a box with pointer-events: none. */
+    .bwl-stage { display: grid; grid-template-columns: 1fr 1fr; align-content: start; align-items: start; box-sizing: border-box; max-height: 100%; padding: 0 6px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
+    .bwl-stage:has(.is-active) { pointer-events: auto; }
+    .bwl-unit { display: contents; }
+    .bwl-center { grid-column: 1 / -1; justify-self: center; min-width: 0; max-width: 100%; }
+    .bwl-unit.is-editing .bwl-center { justify-self: start; }
+    .bwl-tag { max-width: 100%; margin-left: 0; padding: 3px 3px 3px 8px; transform: none; }
+    .bwl-tag, .bwl-wheel { cursor: default; touch-action: pan-y; }
+    .bwl-tag .battle-wheel-grip { display: none; }
+
+    /* Both plans side by side, unless your own plan still has to be made: that wheel has the buttons on it. */
+    .bwl-stage:has(.bwl-unit + .bwl-unit):not(:has(.is-editing)) .bwl-unit { --bwl-max: 0.53; }
+    .bwl-stage:has(.bwl-unit + .bwl-unit):has([data-lines="5"]):not(:has(.is-editing)) .bwl-unit { --bwl-max: 0.4; }
+    .bwl-stage:has(.bwl-unit + .bwl-unit):not(:has(.is-editing)) .bwl-center { grid-column: auto; }
+    .bwl-stage:has(.bwl-unit + .bwl-unit) .battle-wheel-hide span { display: none; }
+    .bwl-stage:has(.bwl-unit + .bwl-unit) .battle-wheel-hide { padding: 5px; }
+    .bwl-stage:has(.is-active) .bwl-unit:not(.is-active) .battle-wheel-hide { display: none; }
+    .bwl-stage:has(.is-editing) .bwl-unit:not(.is-editing) { display: none; }
+
+    /* The forces stand to the left of the dial, and both card slots have to fit across the screen as well. */
+    .bwl-unit.is-editing { --bwl-max: 0.95; }
+    .bwl-unit.is-editing[data-lines="4"] { --bwl-max: 0.86; }
+    .bwl-unit.is-editing[data-lines="5"] { --bwl-max: 0.71; }
+    .bwl-unit.is-editing:not([data-lines="0"], [data-lines="1"], [data-lines="2"], [data-lines="3"], [data-lines="4"], [data-lines="5"]) { --bwl-max: 0.63; }
+    @container bwl (max-width: 355px) { .bwl-unit.is-editing { --bwl-sw: 0.7; } }
+    .bwl-unit.is-editing .bwl-face { margin-left: max(0px, calc(153px - var(--bwl-off) - var(--bwl-face) * 0.43)); }
+
+    .bwl-flap, .bwl-flap.is-left, .bwl-flap.is-right { grid-column: 1 / -1; order: 1; width: 100%; margin: -6px 0 0; transform: none; animation-name: bwl-shove-down; }
+    .bwl-flap.is-right { order: 2; }
+    .bwl-flap.is-left + .bwl-center + .bwl-flap.is-right { margin-top: 4px; }
+    .bwl-flap.is-left .bwl-parchment, .bwl-flap.is-right .bwl-parchment { padding: 14px 14px 12px; }
+    /* Every decision has its own heading. */
+    .bwl-flap-title, .bwl-seal { display: none; }
+    .bwl-flap-body { gap: 8px; }
+    .bwl-flap .battle-wheel-action + .battle-wheel-action { padding-top: 8px; }
+    .bwl-flap .game-event-card > .ui-card-header { padding-bottom: 4px !important; }
+    .bwl-flap .game-event-card.is-compact .game-event-title { flex: 1 1 150px; }
+    .bwl-flap .ui-btn, .bwl-flap select.ui-form-select { min-height: 36px; }
+
+    /* Battle plan: who you fight and the Battle! button share the last line. */
+    .bwl-unit.is-editing .bwl-flap.is-left .bwl-flap-body { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+    .bwl-unit.is-editing .bwl-flap.is-left .bwl-flap-body > *, .bwl-unit.is-editing .bw-plan > * { grid-column: 1 / -1; min-width: 0; }
+    .bwl-unit.is-editing .battle-wheel-action, .bwl-unit.is-editing .battle-wheel-action + .battle-wheel-action { padding: 0 0 8px; border-top: 0; border-bottom: 1px dashed rgba(110, 72, 34, 0.45); }
+    .bwl-unit.is-editing .bw-plan { display: contents; }
+    .bwl-unit.is-editing .bw-plan > .bw-intel:not(:has(*)) { display: none; }
+    .bwl-unit.is-editing .bwl-flap.is-left .bwl-flap-body > .bw-opponent { grid-column: 1; order: 1; align-self: center; }
+    .bwl-unit.is-editing .bw-plan > .bw-confirm { grid-column: 2; order: 2; }
+
+    .bwl-flap .bw-chip.bw-power { flex: 1 1 auto; }
+
+    /* Buttons next to each other: their share of the width is only known once the row has all of it. */
+    .bwl-flap .game-event-body > .game-event-actions { margin-left: 0; }
+    .bwl-flap .game-event-body .ui-mt-2 { margin-top: 0.3rem; }
+    .bwl-flap .game-event-body .ui-mb-2 { margin-bottom: 0.3rem; }
+
+    /* Choices you can hit with a thumb, next to each other; the question stands behind the heading, a list next to the buttons. */
+    .bwl-flap .battle-wheel-action:has(.ev-choices) { position: relative; }
+    .bwl-flap .ev-choices { display: flex; flex-wrap: wrap; gap: 6px; }
+    .bwl-flap .ev-choices > label { position: absolute; top: 0.15rem; right: 0; }
+    .bwl-flap .game-event-body:has(.ev-choices) { flex-flow: row wrap; align-items: flex-end; gap: 6px; }
+    .bwl-flap .game-event-body:has(.ev-choices) .game-event-content { display: contents; }
+    .bwl-flap .game-event-body:has(.ev-choices) .game-event-content > * { flex: 1 0 100%; margin: 0; }
+    .bwl-flap .game-event-body:has(.ev-choices) .game-event-content > .ui-select-field { flex: 1 1 110px; }
+    .bwl-flap .game-event-body:has(.ev-choices) > .game-event-actions { flex: 0 0 auto; margin: 0 0 0 auto; }
+    .bwl-flap .game-event-body:has(.ev-choices) .ui-button-row { flex-wrap: nowrap; }
+    .bwl-flap .game-event-body:has(.ev-choices) .ui-btn { min-width: 76px; }
+    .bwl-flap .ev-choices .ui-form-check { position: relative; flex: 1 1 auto; margin: 0; }
+    .bwl-flap .ev-choices .ui-form-check-input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+    .bwl-flap .ev-choices .ui-form-check-label { display: flex; flex: 1 1 auto; align-items: center; justify-content: center; min-height: 36px; padding: 0 10px; border: 1px solid rgba(110, 72, 34, 0.45); border-radius: 8px; background: rgba(255, 250, 235, 0.62); font-weight: 650; }
+    .bwl-flap .ev-choices .ui-form-check-input:checked + .ui-form-check-label { border-color: #8a4a12; background: #a8642a; color: #fff6e2; }
+    .bwl-flap .ev-choices .ui-form-check-input:focus-visible + .ui-form-check-label { outline: 2px solid #8a4a12; outline-offset: 2px; }
+
     .battle-wheel-pill { top: 98px; }
 }
 @keyframes bwl-shove-down { from { opacity: 0; transform: translateY(-40%) scale(0.96); } }

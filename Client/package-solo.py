@@ -27,6 +27,8 @@ shutil.copytree(args.wwwroot, args.output, dirs_exist_ok=True,
 index = args.output / "index.html"
 html = index.read_text()
 for old, new in [
+    # The map has its own zoom. Without this, iOS zooms in on a field it finds too small and leaves the page like that.
+    ('content="width=device-width, initial-scale=1.0"', 'content="width=device-width, initial-scale=1.0, maximum-scale=1.0"'),
     ("Online multiplayer game inspired by the Dune board game",
      "Single player Treachery with local saves and computer opponents"),
     ('<base href="/" />', f'<base href="{base}" />'),

@@ -139,6 +139,7 @@ else
     <main @ref="_element" class="game-workspace">
         <section id="mapdiv" class="map-stage" aria-label="Game map">
             <GameBoard OnLocationClick="@Client.LocationClick" OnFactionClick="@ToggleFactionMenu" />
+            <button type="button" class="map-zoom-reset">Whole map</button>
             <div class="map-top-overlays">
                 <div class="map-tanks-dock">
                     <TanksPile />

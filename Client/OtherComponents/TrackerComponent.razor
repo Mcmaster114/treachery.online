@@ -9,7 +9,8 @@
 
 @inherits GameComponent
 
-@if (Client?.Game is null || Info is null) return;
+@* The notes are made for the players of one game; after loading another one they are replaced once this is rendered. *@
+@if (Client?.Game is null || Info is null || _trackedGameId != Client.Game.Seed) return;
 
 <CardPickerComponent Tracker="this" Id="picker" />
 
@@ -210,9 +211,13 @@
     private bool _popoversNeedUpdate = true;
     private ElementReference _element;
 
-    protected override async Task OnInitializedAsync()
+    protected override async Task OnInitializedAsync() => await TrackCurrentGame();
+
+    private async Task TrackCurrentGame()
     {
+        _trackedGameId = Client.Game!.Seed;
         Info = new GreenIntelligence(Client);
+        Shown = null;
 
         try
         {
@@ -232,8 +237,10 @@
     {
         if (_trackedGameId != Client.Game!.Seed)
         {
-            await Load();
-            _trackedGameId = Client.Game.Seed;
+            _popoversNeedUpdate = true;
+            await TrackCurrentGame();
+            StateHasChanged();
+            return;
         }
         else
         {
