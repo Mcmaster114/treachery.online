@@ -16,6 +16,8 @@
 @using Microsoft.AspNetCore.Components.Sections
 @implements IDisposable
 
+<RefreshBatch/>
+
 @if (_skinLoadError is not null)
 {
     <div class="alert alert-danger alert-dismissible text-center" role="alert">
@@ -136,7 +138,7 @@ else if (Client.Game.CurrentPhase is Phase.AwaitingPlayers || Client.PlayersNeed
 }
 else
 {
-    <main @ref="_element" class="game-workspace">
+    <main class="game-workspace">
         <section id="mapdiv" class="map-stage" aria-label="Game map">
             <GameBoard OnLocationClick="@Client.LocationClick" OnFactionClick="@ToggleFactionMenu" />
             <button type="button" class="map-zoom-reset">Whole map</button>
@@ -256,13 +258,11 @@ else
     [Parameter] public string? UserToken { get; set; }
     [Parameter] public string? GameId { get; set; }
 
-    private ElementReference _element;
     private string? _skinLoadError;
 
     protected override async Task OnInitializedAsync()
     {
         Client.RefreshHandler += StateHasChanged;
-        Client.RefreshPopoverHandler += RefreshPopovers;
         
         await Client.Start(UserToken, GameId);
         
@@ -274,7 +274,6 @@ else
     public void Dispose()
     {
         Client.RefreshHandler -= StateHasChanged;
-        Client.RefreshPopoverHandler -= RefreshPopovers;
     }
 
     private bool _isFullscreen;
@@ -316,8 +315,6 @@ else
     }
 
     private void DismissSkinLoadError() => _skinLoadError = null;
-
-    private void RefreshPopovers() => _ = Browser.RefreshPopovers(_element);
 
     private async Task LeaveSetup()
     {

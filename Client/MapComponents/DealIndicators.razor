@@ -3,7 +3,7 @@
 @inherits MapComponent
 @implements IDisposable
 
-<div @ref="_container" class="map-deal-indicators">
+<div class="map-deal-indicators">
     @foreach (var (key, indicator) in _current)
     {
         var deal = indicator.Deal;
@@ -28,7 +28,6 @@
 
     [Parameter, EditorRequired] public DealIndicatorLayout Layout { get; set; } = null!;
 
-    private ElementReference _container;
     private Game? _seenGame;
     private Dictionary<string, DealIndicator> _current = new();
     private readonly Dictionary<string, DateTime> _arriving = new();
@@ -138,13 +137,10 @@
             + $"<p>{encode(description)}</p></div>";
     }
 
-    protected override async Task OnAfterRenderAsync(bool firstRender) => await Browser.RefreshPopovers(_container);
-
     public new void Dispose()
     {
         _disposed.Cancel();
         _disposed.Dispose();
-        _ = Browser.RemovePopovers(_container);
         base.Dispose();
     }
 }

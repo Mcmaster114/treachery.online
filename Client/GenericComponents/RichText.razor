@@ -6,9 +6,8 @@
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details. You should have
  * received a copy of the GNU General Public License along with this program. If not, see <http://www.gnu.org/licenses/>.
 *@
-@implements IDisposable;
 
-<span @ref="@_element" @attributes="_attributes" class="@Class" style="@SpanStyle">
+<span @attributes="_attributes" class="@Class" style="@SpanStyle">
     @Client.CurrentSkin.Describe(Shown)
 </span>
 
@@ -28,7 +27,6 @@
     [Parameter]
     public string? Popover { get; set; }
     private string? _popover;
-    private bool _popoverNeedsRefresh;
 
     [Parameter]
     public bool PopoverAsTooltip { get; set; }
@@ -67,31 +65,7 @@
             else
             {
                 _attributes.Add("data-game-popover", Popover ?? string.Empty);
-                _popoverNeedsRefresh = true;
             }
-        }
-    }
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (firstRender && Popover != null && !PopoverAsTooltip)
-        {
-            await Browser.EnablePopover(_element);
-        }
-        else if (_popoverNeedsRefresh)
-        {
-            _popoverNeedsRefresh = false;
-            await Browser.RefreshPopover(_element);
-        }
-    }
-
-    private ElementReference _element;
-
-    public void Dispose()
-    {
-        if (Popover != null && !PopoverAsTooltip)
-        {
-            _ = Browser.RemovePopover(_element);
         }
     }
 

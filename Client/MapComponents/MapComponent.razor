@@ -13,8 +13,11 @@
 
     protected override void OnInitialized()
     {
-        Client.RefreshHandler += StateHasChanged;
+        if (FollowsGame) Client.RefreshHandler += StateHasChanged;
     }
+
+    /// <summary>False for the building blocks that only show what they are told to: they are redrawn by the component they are in.</summary>
+    protected virtual bool FollowsGame => true;
 
     private double _x;
     [Parameter]
@@ -251,6 +254,6 @@
     
     public void Dispose()
     {
-        Client.RefreshHandler -= StateHasChanged;
+        if (FollowsGame) Client.RefreshHandler -= StateHasChanged;
     }
 }

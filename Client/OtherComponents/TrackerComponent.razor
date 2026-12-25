@@ -208,7 +208,6 @@
     private object? Shown { get; set; }
     private int _trackedGameId = -1;
     private GreenIntelligence? Info { get; set; }
-    private bool _popoversNeedUpdate = true;
     private ElementReference _element;
 
     protected override async Task OnInitializedAsync() => await TrackCurrentGame();
@@ -237,7 +236,6 @@
     {
         if (_trackedGameId != Client.Game!.Seed)
         {
-            _popoversNeedUpdate = true;
             await TrackCurrentGame();
             StateHasChanged();
             return;
@@ -245,12 +243,6 @@
         else
         {
             await Save();
-        }
-
-        if (_popoversNeedUpdate)
-        {
-            _popoversNeedUpdate = false;
-            await Browser.RefreshPopovers(_element);
         }
     }
 
@@ -310,7 +302,6 @@
         try
         {
             Info!.TrackedTreacheryCards[_currentlyPickedFaction][_currentlyPickedCardId] = cardId;
-            _popoversNeedUpdate = true;
             StateHasChanged();
         }
         catch (Exception)
@@ -327,7 +318,6 @@
                 && Info.TrackedTreacheryCards[_currentlyPickedFaction][_currentlyPickedCardId] != TreacheryCard.Unknown)
             {
                 Info.Discard(_currentlyPickedFaction, _currentlyPickedCardId);
-                _popoversNeedUpdate = true;
                 StateHasChanged();
             }
         }
@@ -342,7 +332,6 @@
     private void SetNotDiscarded(TreacheryCard c)
     {
         Info!.SetNotDiscarded(c);
-        _popoversNeedUpdate = true;
         StateHasChanged();
     }
 
@@ -403,8 +392,6 @@
     private void Toggle(object toShow)
     {
         Shown = toShow;
-
-        _popoversNeedUpdate = true;
     }
 
 }

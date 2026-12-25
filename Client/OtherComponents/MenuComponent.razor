@@ -221,11 +221,16 @@
 
 </div>
 
-<MentatComponent Id="cardsAndTokensModal"/>
-<CreditComponent Id="creditModal"/>
+@* Opened from the help menu only, and with over a hundred cards worth leaving out until then. *@
+@if (_helpOpened |= IsVisible(Help))
+{
+    <MentatComponent Id="cardsAndTokensModal"/>
+    <CreditComponent Id="creditModal"/>
+}
 
 @code {
     private bool _phoneMenuOpen;
+    private bool _helpOpened;
 
     private void TogglePhoneMenu()
     {

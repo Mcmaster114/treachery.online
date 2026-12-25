@@ -8,7 +8,7 @@
 *@
 @inherits MapComponent;
 
-<div @ref="@Element" @attributes="_attributes" style=@($"position:absolute;left:{Px(X)};top:{Px(Y)};")>
+<div @attributes="_attributes" style=@($"position:absolute;left:{Px(X)};top:{Px(Y)};")>
 
     @for (var i = 0; i < Amount; i++)
     {
@@ -25,6 +25,8 @@
 </div>
 
 @code {
+
+    protected override bool FollowsGame => false;
 
     [Parameter]
     public bool Special { get; set; }
@@ -46,8 +48,6 @@
 
     [Parameter]
     public string? Tooltip { get; set; }
-
-    private bool _popoverNeedsRefresh;
 
     [Parameter]
     public string Font { get; set; } = "";
@@ -75,25 +75,6 @@
         else if (ShowPopover)
         {
             _attributes.Add("data-game-popover", $"<div style='position:relative'><img style='position:relative;filter:drop-shadow(-2px 2px 1px black);' src='{ForceUrl}' width=80/><span style='color:white;font-size:32px;font-weight:900;position:absolute;left:55px;top:-10px;-webkit-text-stroke:1px black'>{Amount}</span></div>");
-            _popoverNeedsRefresh = true;
-        }
-    }
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (Tooltip != null)
-        {
-            return;
-        }
-
-        if (firstRender)
-        {
-            await Browser.EnablePopover(Element);
-        }
-        else if (_popoverNeedsRefresh)
-        {
-            _popoverNeedsRefresh = false;
-            await Browser.RefreshPopover(Element);
         }
     }
 

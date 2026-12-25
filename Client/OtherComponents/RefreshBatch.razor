@@ -1,0 +1,38 @@
+@*
+ * Copyright (C) 2020-2025 Ronald Ossendrijver (admin@treachery.online)
+ * This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License
+ * as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. This
+ * program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details. You should have
+ * received a copy of the GNU General Public License along with this program. If not, see <http://www.gnu.org/licenses/>.
+*@
+@implements IDisposable
+
+@* Shows nothing. What is asked to redraw while Blazor is rendering, it renders together: every component once at most, and all
+   changes to the page at the same time. Without this, a move redrew the map's hundreds of parts one by one, and most of them twice. *@
+@{
+    var refresh = _refresh;
+    _refresh = null;
+    refresh?.Invoke();
+}
+
+@code {
+
+    private Action? _refresh;
+
+    protected override void OnInitialized()
+    {
+        if (Client is Client client) client.RefreshTogether = Refresh;
+    }
+
+    private void Refresh(Action refresh)
+    {
+        _refresh = refresh;
+        StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        if (Client is Client client && client.RefreshTogether == Refresh) client.RefreshTogether = null;
+    }
+}

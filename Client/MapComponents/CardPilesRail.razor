@@ -1,6 +1,6 @@
 @inherits MapComponent
 
-<div @ref="Element" class="rail-inventory" role="group" aria-label="Card piles">
+<div class="rail-inventory" role="group" aria-label="Card piles">
     <div class="rail-card-piles">
         @if (!Game.ResourceCardDeck!.IsEmpty)
         {
@@ -35,14 +35,6 @@
 </div>
 
 @code {
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (firstRender)
-            await Browser.EnablePopovers(Element);
-        else
-            await Browser.RefreshPopovers(Element);
-    }
-
     private static string Enc(string text) => System.Net.WebUtility.HtmlEncode(text);
 
     private static string Intel(string title, int count, string unit, string? body = null, string? note = null, bool large = true) =>

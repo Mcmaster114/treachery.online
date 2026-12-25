@@ -1,0 +1,59 @@
+@*
+ * Copyright (C) 2020-2025 Ronald Ossendrijver (admin@treachery.online)
+ * This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License
+ * as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. This
+ * program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details. You should have
+ * received a copy of the GNU General Public License along with this program. If not, see <http://www.gnu.org/licenses/>.
+*@
+@using System.Threading
+@implements IDisposable
+
+@* A component of its own, so that only this text is redrawn every second. *@
+<div class="game-status-clock" aria-label="Time elapsed">@_text</div>
+
+@code {
+
+    [Parameter] public GameEvent? Since { get; set; }
+
+    private readonly CancellationTokenSource _disposed = new();
+    private string _text = string.Empty;
+
+    protected override void OnParametersSet() => _text = Text;
+
+    protected override void OnInitialized() => _ = Tick();
+
+    private async Task Tick()
+    {
+        try
+        {
+            while (true)
+            {
+                await Task.Delay(1000, _disposed.Token);
+                var text = Text;
+                if (text == _text) continue;
+                _text = text;
+                StateHasChanged();
+            }
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    private string Text
+    {
+        get
+        {
+            var elapsed = Since == null ? TimeSpan.Zero : DateTimeOffset.Now.Subtract(Since.Time);
+            if (elapsed.TotalSeconds < 1) return string.Empty;
+
+            var result = elapsed.ToString(elapsed.TotalHours >= 1 ? @"hh\:mm\:ss" : @"m\:ss");
+            return Client.Game?.CurrentPhase == Phase.Bidding && Client.Timer > 0 ? $"{result} (limit: {Client.Timer}s)" : result;
+        }
+    }
+
+    public void Dispose()
+    {
+        _disposed.Cancel();
+        _disposed.Dispose();
+    }
+}

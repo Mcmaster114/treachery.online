@@ -8,7 +8,6 @@
 *@
 
 @inherits MapComponent
-@implements IDisposable;
 
 @if (BackgroundCircleColor != null)
 {
@@ -22,20 +21,22 @@
 
 @if (KeyboardAccessible)
 {
-    <img src="@Src" style="@Style" @attributes="@_attributes" @ref=@Element
+    <img src="@Src" style="@Style" @attributes="@_attributes"
          @onclick="@OnClick" @onkeydown="@OnKeyboardActivate"
          role="button" tabindex="0" alt="@Alt"/>
 }
 else if (OnClick.HasDelegate || OnMouseOver.HasDelegate || OnMouseExited.HasDelegate)
 {
-    <img src="@Src" style="@Style" @attributes="@_attributes" @ref=@Element  @onclick="@OnClick" @onmouseenter="@OnMouseOver" @onmouseout="@OnMouseExited" alt="@Alt"/>
+    <img src="@Src" style="@Style" @attributes="@_attributes"  @onclick="@OnClick" @onmouseenter="@OnMouseOver" @onmouseout="@OnMouseExited" alt="@Alt"/>
 }
 else
 {
-    <img src="@Src" style="@Style" @attributes="@_attributes" @ref=@Element alt="@Alt"/>
+    <img src="@Src" style="@Style" @attributes="@_attributes" alt="@Alt"/>
 }
 
 @code {
+
+    protected override bool FollowsGame => false;
 
     [Parameter]
     public string? Src { get; set; }
@@ -84,8 +85,6 @@ else
 
     [Parameter]
     public string? Popover { get; set; }
-    private string? _popover;
-    private bool _popoverNeedsRefresh;
 
     [Parameter]
     public bool PopoverAsTooltip { get; set; }
@@ -97,12 +96,6 @@ else
     protected override void OnParametersSet()
     {
         base.OnParametersSet();
-
-        if (_popover != Popover)
-        {
-            _popover = Popover;
-            _popoverNeedsRefresh = true;
-        }
 
         _attributes = AdditionalAttributes is null
             ? new Dictionary<string, object>()
@@ -117,22 +110,6 @@ else
         else
         {
             _attributes["title"] = Popover;
-        }
-    }
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (!PopoverAsTooltip)
-        {
-            if (firstRender && Popover != null)
-            {
-                await Browser.EnablePopover(Element);
-            }
-            else if (_popoverNeedsRefresh)
-            {
-                _popoverNeedsRefresh = false;
-                await Browser.RefreshPopover(Element);
-            }
         }
     }
 
@@ -173,13 +150,4 @@ else
 
     private string ShadowFilter => ShadowX > 0 || ShadowY > 0 ? $"drop-shadow({Px(ShadowX)} {Px(ShadowY)} {Px(ShadowBlur)} {ShadowColor})" : "";
 
-    public new void Dispose()
-    {
-        if (Popover != null && !PopoverAsTooltip)
-        {
-            _ = Browser.RemovePopover(Element);
-        }
-        
-        base.Dispose();
-    }
 }

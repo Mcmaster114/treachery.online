@@ -8,7 +8,7 @@
 *@
 @inherits GameComponent
 
-<div @ref="@_element" class="tracker">
+<div class="tracker">
 
     <nav class="tracker-nav" role="tablist" aria-label="Factions">
         @foreach (var p in Players)
@@ -156,26 +156,14 @@
 @code {
 
     private Player? _shown;
-    private ElementReference _element;
-    private bool _popoversNeedUpdate = true;
 
     private Player? Shown => _shown is not null && Game.Players.Contains(_shown) ? _shown : Players.FirstOrDefault();
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (_popoversNeedUpdate)
-        {
-            _popoversNeedUpdate = false;
-            await Browser.RefreshPopovers(_element);
-        }
-    }
 
     private IEnumerable<Player> Players => Game.Players.Where(p => p != Client.Player).OrderBy(p => Name(p.Faction));
 
     private void Toggle(Player toShow)
     {
         _shown = toShow;
-        _popoversNeedUpdate = true;
     }
 
     private bool IsKnownCard(TreacheryCard c) => Client.Player?.KnownCards.Contains(c) ?? false;

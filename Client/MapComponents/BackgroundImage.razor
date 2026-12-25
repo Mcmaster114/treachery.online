@@ -23,6 +23,8 @@ else if (!string.IsNullOrEmpty(Src))
 
 @code 
 {
+
+    protected override bool FollowsGame => false;
     [Parameter]
     public string? Src { get; set; }
 

@@ -65,7 +65,6 @@ public interface IGameService
     public bool MuteGlobalChat { get; set; }
 
     public event Action RefreshHandler;
-    public event Action RefreshPopoverHandler;
     
     public void Refresh(string? source = null);
     public Task Start(string? userToken = null, string? gameId = null);

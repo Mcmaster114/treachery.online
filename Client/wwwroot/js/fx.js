@@ -955,6 +955,7 @@ window.InitReportResize = function (panel) {
     const DURATION = 5800;
     const COLORS = [[196, 98, 45], [172, 80, 36], [214, 136, 72], [229, 171, 112], [146, 64, 30], [205, 118, 58]];
     let audio = null;
+    let audioSleepTimer = 0;
 
     const clamp = v => Math.max(0, Math.min(1, v));
     const smooth = v => { v = clamp(v); return v * v * (3 - 2 * v); };
@@ -1097,6 +1098,9 @@ window.InitReportResize = function (panel) {
             if (!AC) return;
             audio = audio || new AC();
             if (audio.state === 'suspended') audio.resume();
+            // A running context keeps a phone's sound hardware on, also when there is nothing to hear.
+            clearTimeout(audioSleepTimer);
+            audioSleepTimer = setTimeout(() => audio.suspend(), 4000);
             const ac = audio;
             const now = ac.currentTime;
             const master = ac.createGain();

@@ -138,6 +138,50 @@
         }
 
         /*
+         * The storm is made of filters, which take a phone a quarter of a second or more, each time it has to draw them: when the
+         * storm moves, but also while zooming the map. There, the same clouds are drawn once, in a picture. (They don't swirl there.)
+         */
+        const phoneLayout = window.matchMedia('(max-width: 760px)');
+        let stormCloud = null;
+
+        async function DrawStorm(storm) {
+            if (!storm || !phoneLayout.matches) return;
+            try {
+                const load = async src => { const image = new Image(); image.src = src; await image.decode(); return image; };
+                stormCloud = stormCloud || load('art/storm-clouds.webp?v=1');
+                const mask = storm.querySelector('.storm-clouds-mask');
+                const [cloud, shape, shadow] = await Promise.all([
+                    stormCloud,
+                    load(mask.style.getPropertyValue('--storm-mask').trim().replace(/^url\(["']?|["']?\)$/g, '')),
+                    load(storm.querySelector('.storm-clouds-shadow').src)
+                ]);
+                const width = parseFloat(storm.style.width), height = parseFloat(storm.style.height), detail = 1.5;
+                const canvas = storm.querySelector('.storm-clouds-still');
+                canvas.width = Math.round(width * detail);
+                canvas.height = Math.round(height * detail);
+                const context = canvas.getContext('2d');
+                context.scale(detail, detail);
+                for (const { style } of mask.querySelectorAll('.storm-swirl')) {
+                    context.globalAlpha = Number(style.opacity);
+                    context.drawImage(cloud, parseFloat(style.left), parseFloat(style.top), parseFloat(style.width), parseFloat(style.height));
+                }
+                context.globalAlpha = 0.75;
+                context.globalCompositeOperation = 'destination-in';
+                context.drawImage(shape, 0, 0, width, height);
+                context.globalAlpha = 1;
+                context.globalCompositeOperation = 'destination-over';
+                context.drawImage(shadow, 0, 0, width, height);
+                storm.classList.remove('is-filtered');
+            } catch (e) {
+                console.debug('Drawing the storm failed', e);
+                stormCloud = null;
+                storm.classList.add('is-filtered');
+            }
+        }
+
+        phoneLayout.addEventListener('change', () => DrawStorm(document.querySelector('.storm-clouds')));
+
+        /*
          * On a phone two fingers zoom the map, not the page: with the page zoomed in, the controls around the map were
          * off the screen. The stylesheet keeps the browser from zooming, also while the game is too busy to handle touches.
          */
@@ -343,7 +387,7 @@
         }
 
         function LongPressTrigger(target) {
-            return target.closest(gamePopoverSelector) || target.closest('img[title]:not([title=""])');
+            return target.closest(gamePopoverSelector) || target.closest('img[title]:not([title=""]), .ui-btn-confirm-wrap');
         }
 
         function LongPressContent(trigger) {
@@ -436,12 +480,13 @@
 
         document.addEventListener('click', event => {
             if (!(event.target instanceof Element)) return;
-            const trigger = event.target.closest('.map-deal-indicator');
+            // The second one is around a button that can't be used yet, and tells why. Touch has no other way to find out.
+            const trigger = event.target.closest('.map-deal-indicator, .ui-btn-confirm-wrap');
             if (trigger) {
                 if (gamePopoverPinned && trigger === activeGamePopoverTrigger) {
                     HideGamePopover();
                 } else {
-                    ShowGamePopover(trigger);
+                    ShowGamePopover(trigger, LongPressContent(trigger));
                     gamePopoverPinned = true;
                     trigger.setAttribute('aria-expanded', 'true');
                 }
@@ -454,49 +499,28 @@
             if (event.key === 'Escape' && gamePopoverPinned) HideGamePopover();
         });
 
-        function EnablePopover(element) {
-            if (element && element.matches(gamePopoverSelector)) element.setAttribute('tabindex', '0');
-        }
-                
-        function EnablePopovers(element) {
+        // Everything with a popover can be focused, and an open popover follows what it belongs to. Watching the page takes one call
+        // for all that a redraw changed; the game used to call for each token and territory, hundreds of times per move.
+        new MutationObserver(changes => {
+            for (const change of changes) {
+                if (change.type === 'attributes') {
+                    if (!change.target.matches(gamePopoverSelector)) continue;
+                    if (!change.target.hasAttribute('tabindex')) change.target.setAttribute('tabindex', '0');
+                    if (change.target === activeGamePopoverTrigger) ShowGamePopover(change.target);
+                    continue;
+                }
+                for (const node of change.addedNodes) {
+                    if (node.nodeType !== Node.ELEMENT_NODE) continue;
+                    if (node.matches(gamePopoverSelector)) node.setAttribute('tabindex', '0');
+                    node.querySelectorAll(gamePopoverSelector).forEach(element => element.setAttribute('tabindex', '0'));
+                }
+            }
 
-            if (element == null) return;
-            
-            element.querySelectorAll(gamePopoverSelector).forEach(EnablePopover);
-        }
-
-        function RemovePopover(element) {
-
-            if (element == null) return;
-            
-            if (activeGamePopover && element && activeGamePopoverTrigger === element) HideGamePopover();
-        }
+            if (activeGamePopoverTrigger && !activeGamePopoverTrigger.isConnected) HideGamePopover();
+        }).observe(document.documentElement, { subtree: true, childList: true, attributeFilter: ['data-game-popover'] });
 
         function RemovePopovers(element) {
-
-            if (element == null) return;
-            
-            element.querySelectorAll(gamePopoverSelector).forEach(RemovePopover);
-            if (activeGamePopoverTrigger && !activeGamePopoverTrigger.isConnected) HideGamePopover();
-        }
-
-        function RefreshPopover(element) {
-
-            if (element == null) return;
-            
-            if (element.matches(gamePopoverSelector)) {
-                EnablePopover(element);
-                if (activeGamePopoverTrigger === element) ShowGamePopover(element);
-            }
-        }
-
-        function RefreshPopovers(element) {
-            
-            if (element == null) return;
-
-            if (activeGamePopoverTrigger && !activeGamePopoverTrigger.isConnected) HideGamePopover();
-            
-            element.querySelectorAll(gamePopoverSelector).forEach(RefreshPopover);
+            if (activeGamePopoverTrigger && (!activeGamePopoverTrigger.isConnected || element?.contains(activeGamePopoverTrigger))) HideGamePopover();
         }
 
         /*
@@ -911,6 +935,7 @@
             { transform: 'rotate(-2.5deg)' }, { transform: 'rotate(1.5deg)' }, { transform: 'rotate(0deg)' }
         ];
         setInterval(() => {
+            if (document.hidden) return;
             const now = Date.now();
             const highlighted = new Set(document.querySelectorAll('.player-hand-card.is-card-use-available'));
             cardWiggles.forEach((_, el) => { if (!highlighted.has(el)) cardWiggles.delete(el); });
@@ -927,7 +952,7 @@
                 state.gap += 1000;
                 state.next = now + state.gap;
             });
-        }, 200);
+        }, 1000);
 
         document.addEventListener('pointerup', endDrag);
         document.addEventListener('pointercancel', endDrag);

@@ -7,12 +7,11 @@
  * received a copy of the GNU General Public License along with this program. If not, see <http://www.gnu.org/licenses/>.
 *@
 @inherits MapComponent
-@implements IDisposable;
 
 @if (Popover != null && !PopoverAsTooltip)
 {
 
-    <span @ref=@Element
+    <span
           style=@style
           class="@CssClass"
           data-game-popover="@Popover" tabindex="0">
@@ -31,6 +30,8 @@ else
 }
 
 @code {
+
+    protected override bool FollowsGame => false;
 
     [Parameter]
     public string? ToShow { get; set; }
@@ -58,8 +59,6 @@ else
 
     [Parameter]
     public string? Popover { get; set; }
-    private string? _popover;
-    private bool _popoverNeedsUpdate = false;
 
     [Parameter]
     public bool PopoverAsTooltip { get; set; }
@@ -75,15 +74,9 @@ else
 
     private string style = string.Empty;
 
-    protected override async Task OnParametersSetAsync()
+    protected override void OnParametersSet()
     {
-        await base.OnParametersSetAsync();
-
-        if (_popover != Popover)
-        {
-            _popover = Popover;
-            _popoverNeedsUpdate = true;
-        }
+        base.OnParametersSet();
 
         var transformX = Align switch
         {
@@ -113,29 +106,4 @@ else
         style = $"position:absolute;text-align:{textAlign};transform:{transformX} {translateY};left:{Px(X)};top:{Px(Y)};user-select:none;font:{Font};{lineHeight}color:{FontColor};{maxWidth};{wrapping};{border};{pointerevents};";
     }
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (!PopoverAsTooltip)
-        {
-            if (firstRender && Popover != null)
-            {
-                await Browser.EnablePopover(Element);
-            }
-            else if (_popoverNeedsUpdate)
-            {
-                _popoverNeedsUpdate = false;
-                await Browser.RefreshPopover(Element);
-            }
-        }
-    }
-
-    public new void Dispose()
-    {
-        if (Popover != null && !PopoverAsTooltip)
-        {
-            _ = Browser.RemovePopover(Element);
-        }
-        
-        base.Dispose();
-    }
 }

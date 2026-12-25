@@ -7,9 +7,8 @@
  * received a copy of the GNU General Public License along with this program. If not, see <http://www.gnu.org/licenses/>.
 *@
 @inherits MapComponent
-@implements IDisposable
  
-<svg @ref="@Element" width="@Client.CurrentSkin.MapDimensions.X" height="@Client.CurrentSkin.MapDimensions.Y" viewBox="0 0 @Client.CurrentSkin.MapDimensions.X @Client.CurrentSkin.MapDimensions.Y" 
+<svg width="@Client.CurrentSkin.MapDimensions.X" height="@Client.CurrentSkin.MapDimensions.Y" viewBox="0 0 @Client.CurrentSkin.MapDimensions.X @Client.CurrentSkin.MapDimensions.Y" 
      style="position: absolute; left: 0; top: 0; height: 100%; width: 100%;" pointer-events="none">
 
     <!-- Clipping areas of each sector -->
@@ -76,18 +75,6 @@
         return Client.InGame && situation.RequiresUpdate(Client);
     }
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (firstRender) {
-
-            await Browser.EnablePopovers(Element);
-        }
-        else
-        {
-            await Browser.RefreshPopovers(Element);
-        }
-    }
-
     private string LocationColor(Location l) {
 
         if (Game.AtomicsAftermath == l.Territory)
@@ -142,9 +129,4 @@
         return "clipOfSector" + i;
     }
 
-    public new void Dispose()
-    {
-        _ = Browser.RemovePopovers(Element);
-        base.Dispose();
-    }
 }

@@ -6,17 +6,16 @@
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details. You should have
  * received a copy of the GNU General Public License along with this program. If not, see <http://www.gnu.org/licenses/>.
 *@
-@implements IDisposable;
 
 @if (!PopoverAsTooltip && Popover != null)
 {
     if (OnClick.HasDelegate)
     {
-        <img alt="@Alt" class="@JointClass" width=@_imgWidth src=@Src @onclick="@OnClick" @ref=@_element data-game-popover=@Popover tabindex="0" />
+        <img alt="@Alt" class="@JointClass" width=@_imgWidth src=@Src @onclick="@OnClick" data-game-popover=@Popover tabindex="0" />
     }
     else
     {
-        <img alt="@Alt" class="@JointClass" width=@_imgWidth src=@Src @ref=@_element data-game-popover=@Popover tabindex="0" />
+        <img alt="@Alt" class="@JointClass" width=@_imgWidth src=@Src data-game-popover=@Popover tabindex="0" />
     }
 }
 else if (Popover != null)
@@ -38,8 +37,6 @@ else
 
     [Parameter]
     public string? Popover { get; set; }
-    private string? _popover;
-    private bool _popoverNeedsRefresh;
 
     [Parameter]
     public bool PopoverAsTooltip { get; set; }
@@ -77,7 +74,6 @@ else
     [Parameter]
     public bool Pointer { get; set; }
     
-    private ElementReference _element;
     private string _imgWidth = string.Empty;
 
     protected override void OnParametersSet()
@@ -91,33 +87,6 @@ else
             Src = Client.CurrentSkin.GetImageUrl(Shown);
             PopoverAsTooltip = !ShownHasRichPopover;
             Popover = GetShownPopover();
-        }
-
-        if (_popover != Popover)
-        {
-            _popover = Popover;
-            _popoverNeedsRefresh = !PopoverAsTooltip;
-        }
-    }
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (firstRender && Popover != null && !PopoverAsTooltip)
-        {
-            await Browser.EnablePopover(_element);
-        }
-        else if (_popoverNeedsRefresh)
-        {
-            _popoverNeedsRefresh = false;
-            await Browser.RefreshPopover(_element);
-        }
-    }
-
-    public void Dispose()
-    {
-        if (Popover != null && !PopoverAsTooltip)
-        {
-            _ = Browser.RemovePopover(_element);
         }
     }
 

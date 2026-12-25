@@ -27,34 +27,9 @@ public class Browser(IJSRuntime jsRuntime)
 
     private LocalStorage Storage { get; } = new(jsRuntime);
 
-    public async Task EnablePopover(ElementReference element)
-    {
-        if (!string.IsNullOrEmpty(element.Id)) await JsInvoke("EnablePopover", element);
-    }
-
-    public async Task EnablePopovers(ElementReference element)
-    {
-        if (!string.IsNullOrEmpty(element.Id)) await JsInvoke("EnablePopovers", element);
-    }
-
-    public async Task RemovePopover(ElementReference element)
-    {
-        if (!string.IsNullOrEmpty(element.Id)) await JsInvoke("RemovePopover", element);
-    }
-
     public async Task RemovePopovers(ElementReference element)
     {
         if (!string.IsNullOrEmpty(element.Id)) await JsInvoke("RemovePopovers", element);
-    }
-
-    public async Task RefreshPopover(ElementReference element)
-    {
-        if (!string.IsNullOrEmpty(element.Id)) await JsInvoke("RefreshPopover", element);
-    }
-
-    public async Task RefreshPopovers(ElementReference element)
-    {
-        if (!string.IsNullOrEmpty(element.Id)) await JsInvoke("RefreshPopovers", element);
     }
 
     public async Task RemoveFocusFromButtons()
@@ -180,6 +155,12 @@ public class Browser(IJSRuntime jsRuntime)
     public async Task<bool> Confirm(string message)
     {
         return await JsInvoke<bool>("confirm", message);
+    }
+
+    /// <summary>On a phone, shows the storm as a picture that is quick to redraw.</summary>
+    public async Task DrawStorm(ElementReference storm)
+    {
+        await JsInvoke("DrawStorm", storm);
     }
 
     public async Task SetPlanetMapScale()

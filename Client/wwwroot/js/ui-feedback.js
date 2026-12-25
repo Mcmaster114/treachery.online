@@ -19,6 +19,7 @@
     let master = null;
     let noiseBuffer = null;
     let lastPlayed = 0;
+    let sleepTimer = 0;
 
     window.SetUiSoundVolume = function (value) {
         volume = Math.max(0, Math.min(1, Number(value) || 0));
@@ -120,11 +121,14 @@
         if (!ensureContext()) return;
         // Browsers reject resume() with NotAllowedError until the page has had a qualifying user gesture.
         if (context.state === "suspended") context.resume().catch(() => {});
+        // A running context keeps a phone's sound hardware on, also when there is nothing to hear.
+        clearTimeout(sleepTimer);
+        sleepTimer = setTimeout(() => context.suspend().catch(() => {}), 3000);
         sounds[name](context.currentTime + 0.005);
     }
 
     function isDisabled(el) {
-        return el.disabled || el.getAttribute("aria-disabled") === "true" || el.closest("fieldset:disabled") != null;
+        return el.disabled || el.getAttribute("aria-disabled") === "true" || el.matches(".ui-btn-confirm-wrap") || el.closest("fieldset:disabled") != null;
     }
 
     function findTarget(start) {

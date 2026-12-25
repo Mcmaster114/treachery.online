@@ -107,7 +107,6 @@ public partial class Client : IGameService, IGameClient, IAsyncDisposable
     public bool MuteGlobalChat { get; set; } = false;
 
     public event Action RefreshHandler = null!;
-    public event Action RefreshPopoverHandler = null!;
 
     private readonly HubConnection _connection;
     private Browser Browser { get; }
@@ -193,10 +192,12 @@ public partial class Client : IGameService, IGameClient, IAsyncDisposable
 
     public void Refresh(string? source = null)
     {
-        RefreshHandler.Invoke();  
-    } 
+        if (RefreshTogether == null) RefreshHandler.Invoke();
+        else RefreshTogether(() => RefreshHandler.Invoke());
+    }
 
-    private void RefreshPopovers() => RefreshPopoverHandler.Invoke();
+    /// <summary>Set by <see cref="OtherComponents.RefreshBatch"/>.</summary>
+    internal Action<Action>? RefreshTogether { get; set; }
 
     public async Task ExitGame()
     {
@@ -376,7 +377,6 @@ public partial class Client : IGameService, IGameClient, IAsyncDisposable
         Message.DefaultDescriber = _baseSkin;
 
         Refresh(nameof(HandleSetSkin));
-        RefreshPopovers();
     }
 
     public async Task HandleLoadGame(GameInitInfo initInfo) => await LoadGame(initInfo);
@@ -1042,7 +1042,6 @@ public partial class Client : IGameService, IGameClient, IAsyncDisposable
             if (ServerInfo?.SoloPlayer != null) SoloSetup = true;
             GameName = initInfo.GameName;
             await PerformPostEventTasks();
-            RefreshPopovers();
         }
         else
         {

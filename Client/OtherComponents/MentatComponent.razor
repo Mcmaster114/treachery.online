@@ -178,4 +178,16 @@
 @code {
 
     [Parameter] public new string Id { get; set; } = "";
+
+    // Over a hundred cards that hardly ever change, in a window that is nearly always closed: not worth redrawing for every move.
+    private (Game?, Skin, int, MainPhase)? _shown;
+
+    protected override bool ShouldRender()
+    {
+        if (Client.Game == null) return false;
+        var toShow = (Client.Game, Client.CurrentSkin, Client.Game.CurrentTurn, Client.Game.CurrentMainPhase);
+        if (Equals(_shown, toShow)) return false;
+        _shown = toShow;
+        return true;
+    }
 }

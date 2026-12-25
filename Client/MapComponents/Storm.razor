@@ -12,18 +12,20 @@
 @if (Game.SectorInStorm >= 0)
 {
     var storm = StormLayer(Game.SectorInStorm);
-    <div class="storm-clouds" @key="@Game.SectorInStorm" aria-hidden="true" style="@storm.Style">
+    <div class="storm-clouds" @key="@Game.SectorInStorm" @ref="_storm" aria-hidden="true" style="@storm.Style">
         <img class="storm-clouds-shadow" src="@storm.ShadowSrc" alt="" draggable="false"/>
         <div class="storm-clouds-mask" style="@storm.MaskStyle">
             <img class="storm-swirl storm-swirl-slow" src="art/storm-clouds.svg?v=4" alt="" draggable="false" style="@storm.SlowStyle"/>
             <img class="storm-swirl storm-swirl-fast" src="art/storm-clouds.svg?v=4" alt="" draggable="false" style="@storm.FastStyle"/>
         </div>
+        <canvas class="storm-clouds-still"></canvas>
     </div>
 }
 
 @code {
 
     private object? _renderedKey;
+    private ElementReference _storm;
 
     protected override bool ShouldRender()
     {
@@ -34,6 +36,12 @@
 
         _renderedKey = key;
         return true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        await base.OnAfterRenderAsync(firstRender);
+        if (Game.SectorInStorm >= 0) await Browser.DrawStorm(_storm);
     }
 
     private double ScaleX => 563f / Client.CurrentSkin.MapDimensions.X;

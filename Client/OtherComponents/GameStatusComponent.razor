@@ -17,7 +17,7 @@
 
         if (Client.Status.TimedEvent != null)
         {
-            <div class="game-status-clock" aria-label="Time elapsed">@TimerText(Client.Status.TimedEvent)</div>
+            <ElapsedClock Since="@Client.Status.TimedEvent"/>
         }
 
         <div class="ui-text-center game-status-message @MessageClass" title="@(_messageExpanded ? "Click to collapse" : "Click to show the full message")" @onclick="ToggleMessageExpanded">
@@ -133,7 +133,8 @@
             await Confirm();
         }
 
-        await base.RedrawAsync();
+        // Everything else here changes with the game only, which redraws it anyway.
+        if (AutoConfirm) await base.RedrawAsync();
 
         _previousPhase = Game.CurrentPhase;
     }
@@ -203,27 +204,6 @@
     }
 
     protected override EndPhase ConfirmedResult => new(Game, Faction);
-
-    private string TimerText(GameEvent? timedEvent)
-    {
-        if (timedEvent == null) return string.Empty;
-
-        var elapsed = DateTimeOffset.Now.Subtract(timedEvent.Time);
-
-        var result = string.Empty;
-
-        if (elapsed.TotalSeconds >= 1)
-        {
-            result = elapsed.ToString(elapsed.TotalHours >= 1 ? @"hh\:mm\:ss" : @"m\:ss");
-
-            if (Game.CurrentPhase == Phase.Bidding && Client.Timer > 0)
-            {
-                result += $" (limit: {Client.Timer}s)";
-            }
-        }
-
-        return result;
-    }
 
     private int TimerStepUp
     {
