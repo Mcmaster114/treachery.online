@@ -192,10 +192,10 @@ public partial class StrongerBot
 
         var deals = new List<DealAccepted>();
         var shippedThisTurn = new HashSet<Faction>();
-        DealAccepted? current = null;
+        var dealsAboutBattle = new List<DealAccepted>();
+        var plans = new Dictionary<Faction, Battle>();
+        var traitorCallers = new HashSet<Faction>();
         var cardsForcedByVoice = false;
-        var suspects = new HashSet<Faction>();
-        bool IsParty(GameEvent e) => current != null && (e.Initiator == current.Initiator || e.Initiator == current.BoundFaction);
 
         foreach (var e in game.History)
         {
@@ -212,38 +212,48 @@ public partial class StrongerBot
                     break;
 
                 case BattleInitiated battle:
-                    result.UnionWith(suspects);
-                    suspects.Clear();
+                    JudgeBattle();
+                    plans.Clear();
+                    traitorCallers.Clear();
                     cardsForcedByVoice = false;
-                    current = deals.FirstOrDefault(d =>
-                        Deal.GetParameter1<Territory>(game, d.Type, d.DealParameter1 ?? "") == battle.Territory &&
-                        ((d.Initiator == battle.Initiator && d.BoundFaction == battle.Target) || (d.Initiator == battle.Target && d.BoundFaction == battle.Initiator)));
+                    dealsAboutBattle = deals.Where(d => Deal.GetParameter1<Territory>(game, d.Type, d.DealParameter1 ?? "") == battle.Territory).ToList();
                     break;
 
                 case Voice { Passed: false, Must: true }:
                     cardsForcedByVoice = true;
                     break;
 
-                case Battle plan when IsParty(plan):
-                    // Throwing away a worthless card harms nobody.
-                    var playsCards = !cardsForcedByVoice && (plan.Weapon is { IsUseless: false } || plan.Defense is { IsUseless: false });
-                    var fightsOn = Deal.ForfeitBattleLoser(current!.DealParameter2) == plan.Initiator && (plan.TotalForces > 0 || plan.Messiah);
-                    if (playsCards || fightsOn) suspects.Add(plan.Initiator);
+                case Battle plan:
+                    plans[plan.Initiator] = plan;
                     break;
 
                 // A plan that is taken back does not count.
-                case BattleRevision when IsParty(e):
-                    suspects.Remove(e.Initiator);
+                case BattleRevision:
+                    plans.Remove(e.Initiator);
                     break;
 
-                case TreacheryCalled { TraitorCalled: true } when IsParty(e):
-                    result.Add(e.Initiator);
+                case TreacheryCalled { TraitorCalled: true }:
+                    traitorCallers.Add(e.Initiator);
                     break;
             }
         }
 
-        result.UnionWith(suspects);
+        JudgeBattle();
         return result;
+
+        // Goes by who handed in the battle plans: Pink can leave a battle to its ally, who has made no promises.
+        void JudgeBattle()
+        {
+            if (plans.Count != 2 || dealsAboutBattle.FirstOrDefault(d => plans.ContainsKey(d.Initiator) && plans.ContainsKey(d.BoundFaction)) is not { } deal) return;
+
+            foreach (var plan in plans.Values)
+            {
+                // Throwing away a worthless card harms nobody.
+                var playsCards = !cardsForcedByVoice && (plan.Weapon is { IsUseless: false } || plan.Defense is { IsUseless: false });
+                var fightsOn = Deal.ForfeitBattleLoser(deal.DealParameter2) == plan.Initiator && (plan.TotalForces > 0 || plan.Messiah);
+                if (playsCards || fightsOn || traitorCallers.Contains(plan.Initiator)) result.Add(plan.Initiator);
+            }
+        }
     }
 
     #endregion

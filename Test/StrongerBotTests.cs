@@ -262,6 +262,31 @@ public sealed class StrongerBotTests
         Assert.IsGreaterThan(0, refused);
     }
 
+    /// <summary>Pink can leave a battle to its ally. Its deal does not cover that battle, so then nobody breaks it.</summary>
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void OnlyThoseWhoFightTheBattleCanBreakItsDeal(bool pinksAllyFights)
+    {
+        var game = NewGame(1);
+        var territory = game.Map.Territories(false).First(t => t.IsStronghold);
+        var weapon = game.TreacheryDeck!.Items.First(c => c.IsWeapon && !c.IsUseless);
+        game.History.AddRange(
+        [
+            new DealAccepted(game, Faction.Yellow) { BoundFaction = Faction.Pink, Type = DealType.ForfeitBattle, DealParameter1 = territory.Id.ToString(), DealParameter2 = nameof(Faction.Pink) },
+            new BattleInitiated(game, Faction.Pink) { Target = Faction.Yellow, Territory = territory },
+            new BattleClaimed(game, Faction.Pink) { Passed = pinksAllyFights },
+            new Battle(game, Faction.Yellow) { Weapon = weapon }
+        ]);
+        Assert.IsEmpty(StrongerBot.ForfeitDealBreakers(game), "One plan alone does not tell who fights");
+
+        game.History.Add(new Battle(game, pinksAllyFights ? Faction.Black : Faction.Pink) { Forces = 3 });
+        game.History.Add(new TreacheryCalled(game, Faction.Pink) { TraitorCalled = true });
+
+        Faction[] expected = pinksAllyFights ? [] : [Faction.Pink, Faction.Yellow];
+        CollectionAssert.AreEquivalent(expected, StrongerBot.ForfeitDealBreakers(game).ToArray());
+    }
+
     /// <summary>A bot that uses agreed battles to get rid of a worthless card.</summary>
     private sealed class JunkDumpingBot(Game game, Player player) : StrongerBot(game, player, BotParameters.GetDefaultParameters(player.Faction))
     {
