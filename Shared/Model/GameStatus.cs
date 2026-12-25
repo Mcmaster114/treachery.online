@@ -917,9 +917,9 @@ public class GameStatus
         switch (e)
         {
             case TreacheryCalled t:
-                var victim = e.Game.CurrentBattle!.OpponentOf(t.Initiator);
-                var victimPlan = e.Game.CurrentBattle!.PlanOf(victim);
-                Flash(flashes, Message.Express(victimPlan?.Hero, " is a ", t.Initiator, " traitor!"), victimPlan!.Hero);
+                var victim = e.Game.CurrentBattle?.OpponentOf(t.Initiator);
+                var victimPlan = e.Game.CurrentBattle?.PlanOf(victim);
+                Flash(flashes, Message.Express(victimPlan?.Hero, " is a ", t.Initiator, " traitor!"), victimPlan?.Hero);
                 break;
 
             case FaceDanced:
@@ -941,8 +941,10 @@ public class GameStatus
 
     private static void Flash(IList<FlashInfo> flashes, GameEvent e, TreacheryCardType t)
     {
-        if (e.Game.TreacheryDiscardPile!.Top!.Type == t || (t == TreacheryCardType.Karma && e.Game.TreacheryDiscardPile.Top.Type == TreacheryCardType.Useless))
-            Flash(flashes, e.GetMessage(), e.Game.TreacheryDiscardPile.Top);
+        // Not every card is discarded when it is played (a Rockmelter is not), so the pile may still be empty.
+        var top = e.Game.TreacheryDiscardPile?.Top;
+        if (top != null && (top.Type == t || (t == TreacheryCardType.Karma && top.Type == TreacheryCardType.Useless)))
+            Flash(flashes, e.GetMessage(), top);
         else
             Flash(flashes, e.GetMessage(), TreacheryCardManager.GetCardsInAndOutsidePlay().First(card => card.Type == t));
     }

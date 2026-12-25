@@ -110,6 +110,31 @@ public sealed class GameStatusTests
         Assert.AreEqual(announced, flashes.Any(flash => flash.Message.ToString(DefaultSkin.Default).EndsWith(" win!")));
     }
 
+    /// <summary>A Rockmelter is not discarded when it is used. In the first battle this left no card to look at: the game stopped, and could not be resumed.</summary>
+    [TestMethod]
+    public void ShowsACardPlayedWhileTheDiscardPileIsEmpty()
+    {
+        var game = new Game();
+        new EstablishPlayers(game, Faction.None)
+        {
+            Players = [],
+            Seed = 1,
+            Settings = new GameSettings
+            {
+                InitialRules = [.. Game.RulesetDefinition[Ruleset.AllExpansionsAdvancedGame], Rule.FillWithBots],
+                AllowedFactionsInPlay = [Faction.Black, Faction.Grey],
+                MaximumTurns = 10,
+                NumberOfPlayers = 2
+            }
+        }.Execute(false, true);
+        Assert.IsTrue(game.TreacheryDiscardPile!.IsEmpty);
+
+        game.History.Add(new RockWasMelted(game, Faction.Black));
+        var shown = GameStatus.DetermineStatus(game, game.GetPlayer(Faction.Black), true).FlashInfo.Single().ToShow as TreacheryCard;
+
+        Assert.AreEqual(TreacheryCardType.Rockmelter, shown?.Type);
+    }
+
     private static Game CreateBiddingGame(Phase phase, AuctionType auction)
     {
         var game = new Game();
