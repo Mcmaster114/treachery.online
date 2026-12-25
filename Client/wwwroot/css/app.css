@@ -1127,6 +1127,9 @@ svg {
 .lobby-greeting { min-width: 0; animation: login-rise 0.9s 0.3s ease-out both; }
 .lobby-greeting h1 { margin: 2px 0 4px; color: var(--ivory); font-size: clamp(1.6rem, 3vw, 2.4rem); font-weight: 400; line-height: 1.1; text-shadow: 0 0 26px rgba(213, 138, 66, 0.4); }
 .lobby-greeting p { margin: 0; color: var(--ivory-muted); font-size: 0.95rem; }
+/* Which build of the solo app is running; package-solo.py sets the number. */
+.solo-version { margin: 14px 0 0; color: var(--ivory-muted); font-size: 0.8rem; text-align: center; }
+.solo-version::after { content: "Version " var(--solo-version, "dev"); }
 .lobby-kicker { display: block; color: var(--spice); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; }
 .lobby-player-name { font-family: "Advokat", Calibri, Tahoma, sans-serif; letter-spacing: 0.02em; }
 

@@ -38,7 +38,7 @@ The packaged site keeps an offline copy on the device once it has been opened fr
 3. In Safari, open `http://localhost:8000` and choose **Share → Add to Home Screen → Add**.
 4. Open the new Home Screen icon and wait for **Ready to play offline**. If it reports missing files, switch to a-Shell so the server can continue, then reopen the app.
 
-After that, play from the Home Screen icon. a-Shell is only needed again to install a new build: replace the folder, run the server, and open the app once. The rulebook PDFs are not in the offline copy; open them from the folder in Files.
+After that, play from the Home Screen icon. a-Shell is only needed again to install a new build: replace the folder, run the server, and open the app. It saves the new build and then changes over to it by itself; in an open game it asks first. The lobby shows the version that is running, which `package-solo.py` prints. The rulebook PDFs are not in the offline copy; open them from the folder in Files.
 
 Tap a control to use it. Touch and hold a leader, card or faction to see its details.
 

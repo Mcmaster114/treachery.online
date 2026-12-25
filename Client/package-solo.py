@@ -8,6 +8,7 @@ import argparse
 import base64
 import hashlib
 import json
+import re
 import shutil
 
 parser = argparse.ArgumentParser()
@@ -43,7 +44,6 @@ for old, new in [
     if old not in html:
         parser.error(f"index.html no longer contains: {old}")
     html = html.replace(old, new)
-index.write_text(html)
 # Shown as an image, so that it is part of the offline copy, the map cannot load its font from another file.
 board = args.output / "art" / "map.svg"
 svg = board.read_text(encoding="utf-8")
@@ -52,19 +52,41 @@ if font not in svg:
     parser.error(f"art/map.svg no longer contains: {font}")
 encoded = base64.b64encode((args.output / "OrthodoxHerbertarian.ttf").read_bytes()).decode()
 board.write_text(svg.replace(font, f"url('data:font/ttf;base64,{encoded}')"), encoding="utf-8")
-# Static hosts answer unknown paths with 404.html; serving the app there lets Blazor route a reloaded deep link.
-(args.output / "404.html").write_text(html)
-
 # The offline copy (solo-sw.js) keeps everything but the rulebook PDFs, which are only kept once opened online.
 # Its version follows the content, so a rebuilt site replaces the copy on the next visit with the server running.
 skip = {"404.html", "solo-sw.js"}
 files = sorted(p for p in args.output.rglob("*")
                if p.is_file() and p.name not in skip and p.suffix.lower() != ".pdf")
-digest = hashlib.sha256()
-for path in files:
-    digest.update(path.relative_to(args.output).as_posix().encode())
-    digest.update(hashlib.sha256(path.read_bytes()).digest())
-assets = {"version": digest.hexdigest()[:16],
+
+
+def digest():
+    result = hashlib.sha256(Path(__file__).read_bytes())
+    for path in files:
+        result.update(path.relative_to(args.output).as_posix().encode())
+        result.update(hashlib.sha256(path.read_bytes()).digest())
+    return result.hexdigest()
+
+
+# A short version for the lobby, so that a player can tell which build is running.
+index.write_text(html)
+label = digest()[:4].upper()
+html = html.replace("</title>", f"""</title>
+    <style>:root {{ --solo-version: "{label}"; }}</style>""", 1)
+# Browsers may reuse a file with the same address from memory, without asking the offline copy: after an update the new page then ran
+# the old game. So the addresses carry the version too. (Other files under _framework have a fingerprint in their name; dotnet.js lists them.)
+html, stamped = re.subn(r'(<(?:script|link)\b[^>]*?(?:src|href)="(?!https?:)[^"?]+\.(?:js|css))(?:\?[^"]*)?"', rf'\1?v={label}"', html)
+if stamped != html.count("<script src=") + html.count('rel="stylesheet"'):
+    parser.error("Not every script and stylesheet in index.html got a version.")
+blazor = args.output / "_framework" / "blazor.webassembly.js"
+loader = blazor.read_text(encoding="utf-8")
+if loader.count('import("./dotnet.js")') != 1:
+    parser.error("_framework/blazor.webassembly.js no longer loads ./dotnet.js once.")
+blazor.write_text(loader.replace('import("./dotnet.js")', f'import("./dotnet.js?v={label}")'), encoding="utf-8")
+index.write_text(html)
+# Static hosts answer unknown paths with 404.html; serving the app there lets Blazor route a reloaded deep link.
+(args.output / "404.html").write_text(html)
+
+assets = {"version": digest()[:16],
           "files": [quote(p.relative_to(args.output).as_posix()) for p in files]}
 # Written into the worker itself: browsers look for a new version by comparing the worker script.
 worker = args.output / "solo-sw.js"
@@ -73,3 +95,4 @@ script = worker.read_text()
 if placeholder not in script:
     raise SystemExit(f"{worker} no longer contains: {placeholder}")
 worker.write_text(script.replace(placeholder, f"self.soloAssets = {json.dumps(assets)};"))
+print(f"Version {label}")

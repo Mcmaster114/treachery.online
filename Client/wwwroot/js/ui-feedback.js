@@ -208,7 +208,8 @@
         }
         const kind = classify(el);
         play(kind);
-        if (kind === "select" && el.tagName === "IMG" && !el.closest("#planetmap")) pop(el);
+        // Not on touch screens: an image that is animated just when its look changes is where iPhones showed the old look.
+        if (kind === "select" && el.tagName === "IMG" && !el.closest("#planetmap") && window.matchMedia("(hover: hover)").matches) pop(el);
     }, { capture: true, passive: true });
 
     document.addEventListener("change", event => {

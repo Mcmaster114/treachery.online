@@ -48,13 +48,30 @@ self.addEventListener('install', event => {
 
 self.addEventListener('activate', event => {
     event.waitUntil((async () => {
+        let updated = false;
         for (const key of await caches.keys()) {
-            if (key.startsWith(prefix) && key !== cacheName && key !== extraCacheName) await caches.delete(key);
+            if (key.startsWith(prefix) && key !== cacheName && key !== extraCacheName) updated = await caches.delete(key) || updated;
         }
         await self.clients.claim();
-        tell({ type: 'solo-offline', state: 'ready' });
+        await tell({ type: 'solo-offline', state: 'ready' });
+        if (!updated) return;
+
+        // An open page still runs the version it started with. It may choose when to change over; one that is too old to know about that is reloaded.
+        for (const client of await self.clients.matchAll({ type: 'window' })) {
+            // Not awaited: the reloaded page is only answered once this worker is active.
+            if (!await changesOver(client)) client.navigate(client.url).catch(() => {});
+        }
     })());
 });
+
+function changesOver(client) {
+    return new Promise(resolve => {
+        const { port1, port2 } = new MessageChannel();
+        port1.onmessage = () => resolve(true);
+        setTimeout(() => resolve(false), 1500);
+        client.postMessage({ type: 'solo-offline', state: 'updated' }, [port2]);
+    });
+}
 
 // Safari asks for videos in byte ranges and will not play a whole-file answer.
 async function partial(request, response) {
@@ -79,7 +96,8 @@ self.addEventListener('fetch', event => {
     if (request.method !== 'GET' || !request.url.startsWith(scope)) return;
     event.respondWith((async () => {
         const key = request.mode === 'navigate' ? new URL('index.html', scope).href : request.url;
-        const cached = await caches.match(key, { ignoreSearch: true });
+        const cached = await (await caches.open(cacheName)).match(key, { ignoreSearch: true }) ||
+            await (await caches.open(extraCacheName)).match(key, { ignoreSearch: true });
         if (cached) return partial(request, cached);
         try {
             const response = await fetch(request);

@@ -93,6 +93,10 @@ else if (!Client.InGame)
                 <OwnGamesComponent/>
             </div>
         </main>
+        @if (Client is Treachery.Client.Client { Standalone: true })
+        {
+            <p class="solo-version" aria-hidden="true"></p>
+        }
     </div>
 }
 else if (Client.Game.CurrentPhase is Phase.AwaitingPlayers || Client.PlayersNeedSeating)
