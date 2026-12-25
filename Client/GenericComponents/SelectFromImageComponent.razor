@@ -13,13 +13,13 @@
     <label class="ui-d-block ui-mt-1 ui-mb-0">@Label</label>
 }
 
-<div>
+<div class="image-picker">
     @if (Values != null)
     {
         foreach (var valueToShow in Values)
         {
             <Image Shown=@valueToShow Game=Game
-                   Class="ui-pe-1"
+                   Class="@(IsSelected(valueToShow) ? "is-selected" : "")"
                    OnClick="@(_ => Click(valueToShow))"
                    Darkened="@DetermineDarkened(valueToShow)"
                    Pointer
@@ -129,7 +129,10 @@
         }
     }
 
-    private bool DetermineDarkened(T item) => !Selected?.Contains(item) ?? !Equals(Value, item);
+    private bool IsSelected(T item) => Selected?.Contains(item) ?? Equals(Value, item);
+
+    /// <summary>What is not chosen is dimmed, but only once something is: a list that is all dimmed looks as if it cannot be used.</summary>
+    private bool DetermineDarkened(T item) => !IsSelected(item) && Values != null && Values.Any(IsSelected);
     
     private async Task Notify() {
 

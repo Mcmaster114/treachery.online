@@ -140,9 +140,12 @@ else
 
     private string Alt => Shown != null ? Client.CurrentSkin.Describe(Shown) : "";
 
-    private string JointClass => $"{ImageClass} {Class} {ShadowClass} {PointerClass} {HighlightedClass} {DarkenedClass} {BlurredClass} {GreyedOutClass}";
+    private string JointClass => $"{ImageClass} {Class} {RoundClass} {ShadowClass} {PointerClass} {HighlightedClass} {DarkenedClass} {BlurredClass} {GreyedOutClass}";
 
     private bool ShownHasRichPopover => Shown is TreacheryCard or ResourceCard or IHero or LeaderSkill or TechToken or StrongholdAdvantage;
+
+    /// <summary>Lets the ring around a selected image follow its shape.</summary>
+    private string RoundClass => Shown is Faction or Ambassador || Shown is IHero and not TreacheryCard ? "is-round" : "";
 
     private string PointerClass => Popover != null || Pointer ? "pointer" : "";
 

@@ -145,12 +145,14 @@
                         Src="@Client.CurrentSkin.GetImageUrl(skilledLeader)" ShadowColor="@Client.CurrentSkin.SHADOW" ShadowX="1" ShadowY="1" ShadowBlur="1" 
                         Popover="@Client.CurrentSkin.GetPopup(skilledLeader, Game.Skill(skilledLeader))"/>
 
-                <MapText ToShow="@Client.CurrentSkin.Describe(Game.Skill(skilledLeader))"
-                        Xy=@Pos(positionOnCircle)
-                        Font="@Client.CurrentSkin.SKILL_FONT" FontColor="@Client.CurrentSkin.SKILL_FONTCOLOR"
-                        BorderWidth="@Client.CurrentSkin.SKILL_FONT_BORDERWIDTH" BorderColor="@Client.CurrentSkin.SKILL_FONT_BORDERCOLOR"
-                        Align="@TextAlignment.Center" MaxWidth="3f * Client.CurrentSkin.PlayerTokenRadius"
-                        Popover="@Client.CurrentSkin.GetPopup(skilledLeader, Game.Skill(skilledLeader))" />
+                <span class="map-skill-name">
+                    <MapText ToShow="@Client.CurrentSkin.Describe(Game.Skill(skilledLeader))"
+                            Xy=@Pos(positionOnCircle)
+                            Font="@Client.CurrentSkin.SKILL_FONT" FontColor="@Client.CurrentSkin.SKILL_FONTCOLOR"
+                            BorderWidth="@Client.CurrentSkin.SKILL_FONT_BORDERWIDTH" BorderColor="@Client.CurrentSkin.SKILL_FONT_BORDERCOLOR"
+                            Align="@TextAlignment.Center" MaxWidth="3f * Client.CurrentSkin.PlayerTokenRadius"
+                            Popover="@Client.CurrentSkin.GetPopup(skilledLeader, Game.Skill(skilledLeader))" />
+                </span>
             }
 
             if (p.Faction == Faction.Pink && p.Ambassadors.Any())
@@ -247,11 +249,15 @@
                           Popover="@marker.Label" PopoverAsTooltip="true" />
             }
 
-            <MapText ToShow="@p.Name"
-                     X="@position.X" Y="@y"
-                     Font="@Client.CurrentSkin.PLAYERNAME_FONT" FontColor="@Client.CurrentSkin.PLAYERNAME_FONTCOLOR"
-                     BorderWidth="@Client.CurrentSkin.PLAYERNAME_FONT_BORDERWIDTH" BorderColor="@Client.CurrentSkin.PLAYERNAME_FONT_BORDERCOLOR"
-                     Align="TextAlignment.Center" MaxWidth="6 * Client.CurrentSkin.PlayerTokenRadius"/>
+            @* In the solo app every opponent is called "Bot"; the faction says it all. *@
+            @if (Client is not Treachery.Client.Client { Standalone: true })
+            {
+                <MapText ToShow="@p.Name"
+                         X="@position.X" Y="@y"
+                         Font="@Client.CurrentSkin.PLAYERNAME_FONT" FontColor="@Client.CurrentSkin.PLAYERNAME_FONTCOLOR"
+                         BorderWidth="@Client.CurrentSkin.PLAYERNAME_FONT_BORDERWIDTH" BorderColor="@Client.CurrentSkin.PLAYERNAME_FONT_BORDERCOLOR"
+                         Align="TextAlignment.Center" MaxWidth="6 * Client.CurrentSkin.PlayerTokenRadius"/>
+            }
         }
     }
 

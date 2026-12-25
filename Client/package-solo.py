@@ -5,6 +5,7 @@ Serve the output at the site root, or pass --base-path for the sub-path it is se
 from pathlib import Path
 from urllib.parse import quote
 import argparse
+import base64
 import hashlib
 import json
 import shutil
@@ -43,6 +44,14 @@ for old, new in [
         parser.error(f"index.html no longer contains: {old}")
     html = html.replace(old, new)
 index.write_text(html)
+# Shown as an image, so that it is part of the offline copy, the map cannot load its font from another file.
+board = args.output / "art" / "map.svg"
+svg = board.read_text(encoding="utf-8")
+font = "url('../OrthodoxHerbertarian.ttf')"
+if font not in svg:
+    parser.error(f"art/map.svg no longer contains: {font}")
+encoded = base64.b64encode((args.output / "OrthodoxHerbertarian.ttf").read_bytes()).decode()
+board.write_text(svg.replace(font, f"url('data:font/ttf;base64,{encoded}')"), encoding="utf-8")
 # Static hosts answer unknown paths with 404.html; serving the app there lets Blazor route a reloaded deep link.
 (args.output / "404.html").write_text(html)
 

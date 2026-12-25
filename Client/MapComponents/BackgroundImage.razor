@@ -9,7 +9,8 @@
 
 @inherits MapComponent
 
-@if (!string.IsNullOrEmpty(Src) && Src.Length >= 3 && Src[^3..].ToUpper() == "SVG")
+@* The solo app's offline copy cannot supply an <object>: browsers always load those from the server. package-solo.py builds the font into the map instead. *@
+@if (!string.IsNullOrEmpty(Src) && Src.Length >= 3 && Src[^3..].ToUpper() == "SVG" && Client is not Treachery.Client.Client { Standalone: true })
 {
     <object class="@Class" style="@Style;color-scheme: light only;" type="image/svg+xml" data=@Src>
         

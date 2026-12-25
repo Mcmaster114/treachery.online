@@ -15,7 +15,8 @@
 
 .image.darkened
 {
-    filter: grayscale(50%) brightness(50%) contrast(80%);
+    /* Not a filter: when one changes, an iPhone can draw the old and the new one together, which left selected images dark. */
+    opacity: 0.5;
 }
 
 .image.blurred
@@ -33,9 +34,12 @@
     cursor: pointer;
 }
 
-.image-hover:hover
+@media (hover: hover)
 {
-    filter: brightness(130%);
+    .image-hover:hover
+    {
+        filter: brightness(130%);
+    }
 }
 
 .image-hover.shadowy
@@ -50,7 +54,7 @@
 
 .image-hover.darkened
 {
-    filter: grayscale(50%) brightness(50%) contrast(80%);
+    opacity: 0.5;
 }
 
 .image-hover.blurred

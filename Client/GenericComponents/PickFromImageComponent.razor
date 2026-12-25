@@ -34,7 +34,7 @@
             <div class="ui-card ui-p-1 ui-m-0 ui-border-0">
                 <div class="ui-card-img-top">
 
-                    <Image Class="ui-card-img"
+                    <Image Class="@(Equals(Value, valueToShow) ? "ui-card-img is-selected" : "ui-card-img")"
                            Shown="@valueToShow"
                            OnClick="@(_ => Click(valueToShow))"
                            Highlighted="@DetermineHighlighted(valueToShow)"
@@ -158,7 +158,7 @@
 
     private bool DetermineHighlighted(T item) => Equals(Highlighted, item);
 
-    private bool DetermineDarkened(T item) => !Equals(Value, item);
+    private bool DetermineDarkened(T item) => !Equals(Value, item) && ValuesToShow.Contains(Value);
     
     public void Dispose()
     {
