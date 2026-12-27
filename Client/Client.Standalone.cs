@@ -108,6 +108,7 @@ public partial class Client
 
         Game = game;
         GameId = id ?? Guid.NewGuid().ToString();
+        if (id != null) _localSave.SetSaved(game);
         GameName = name;
         SoloSetup = true;
         ReseatRequested = false;
@@ -162,17 +163,32 @@ public partial class Client
                 HasDetails = true, Turn = info.Turn, MainPhase = info.MainPhase, Ruleset = info.Ruleset,
                 SeatedPlayers = info.SeatedPlayers, FactionsInPlay = info.FactionsInPlay
             };
-            var snapshot = new GameInitInfo
-            {
-                GameId = GameId, GameName = summary.Name, Participation = game.Participation,
-                GameState = _localSave.GetStateAsString(game)
-            };
-            try { await Browser.SaveSoloGame(snapshot, summary); }
-            catch (Exception) { await WarnAboutStorage(); }
+            await SaveLocal(game, new GameInitInfo { GameId = GameId, GameName = summary.Name, Participation = game.Participation }, summary);
         }
         await update;
         if (revision == _localRevision) LetBotsPlay(revision);
         return null;
+    }
+
+    private async Task SaveLocal(Game game, GameInitInfo info, GameInfo summary)
+    {
+        var (from, moves) = _localSave.GetChanges(game);
+        try
+        {
+            try { await Browser.SaveSoloGame(info, summary, game.Version, from, moves); }
+            catch (Exception) when (from > 0)
+            {
+                // Storage does not have the earlier moves this one adds to: an earlier version of the app saved this game as a whole, or an earlier save failed.
+                _localSave.SetNothingSaved();
+                (from, moves) = _localSave.GetChanges(game);
+                await Browser.SaveSoloGame(info, summary, game.Version, from, moves);
+            }
+        }
+        catch (Exception)
+        {
+            _localSave.SetNothingSaved();
+            await WarnAboutStorage();
+        }
     }
 
     private void LetBotsPlay(int revision)

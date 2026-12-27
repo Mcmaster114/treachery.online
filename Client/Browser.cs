@@ -18,7 +18,8 @@ public class Browser(IJSRuntime jsRuntime)
 #pragma warning disable BL0016
     internal ValueTask<GameInfo[]> ListSoloGames() => jsRuntime.InvokeAsync<GameInfo[]>("soloStore.list");
     internal ValueTask<GameInitInfo?> ReadSoloGame(string id) => jsRuntime.InvokeAsync<GameInitInfo?>("soloStore.read", id);
-    internal ValueTask SaveSoloGame(GameInitInfo game, GameInfo summary) => jsRuntime.InvokeVoidAsync("soloStore.save", game, summary);
+    /// <summary>Saves only what changed: the moves from number <paramref name="from"/> on. Fails if the moves before that are not in storage.</summary>
+    internal ValueTask SaveSoloGame(GameInitInfo game, GameInfo summary, int version, int from, string[] moves) => jsRuntime.InvokeVoidAsync("soloStore.save", game, summary, version, from, moves);
     internal ValueTask RemoveSoloGame(string id) => jsRuntime.InvokeVoidAsync("soloStore.remove", id);
 #pragma warning restore BL0016
     internal Task ShowSoloError(string message) => JsInvoke("alert", message);

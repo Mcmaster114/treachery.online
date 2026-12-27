@@ -15,6 +15,9 @@ public sealed class StandaloneSoloTests
     private sealed class Storage : IJSRuntime
     {
         internal GameInitInfo? Saved;
+        internal readonly List<string> Moves = [];
+        internal int MovesWritten;
+        internal bool Broken;
         private Shared.GameInfo? _summary;
 
         public ValueTask<T> InvokeAsync<T>(string identifier, System.Threading.CancellationToken token, object?[]? args)
@@ -27,7 +30,19 @@ public sealed class StandaloneSoloTests
             switch (identifier)
             {
                 case "soloStore.save":
-                    Saved = JsonSerializer.Deserialize<GameInitInfo>(JsonSerializer.Serialize(args![0]));
+                    // Like solo-store.js
+                    var from = (int)args![3]!;
+                    var moves = (string[])args[4]!;
+                    if (Broken || from > Moves.Count) return ValueTask.FromException<T>(new JSException("Not saved"));
+                    Moves.RemoveRange(from, Moves.Count - from);
+                    Moves.AddRange(moves);
+                    MovesWritten += moves.Length;
+                    var info = JsonSerializer.Deserialize<GameInitInfo>(JsonSerializer.Serialize(args[0]))!;
+                    Saved = new GameInitInfo
+                    {
+                        GameId = info.GameId, GameName = info.GameName, Participation = info.Participation,
+                        GameState = $"{{\"Version\":{args[2]},\"_events\":[{string.Join(",", Moves)}]}}"
+                    };
                     _summary = JsonSerializer.Deserialize<Shared.GameInfo>(JsonSerializer.Serialize(args[1]));
                     break;
                 case "soloStore.list":
@@ -100,9 +115,30 @@ public sealed class StandaloneSoloTests
                     ?? helper.DetermineEndPhaseAction(options);
             }
             Assert.IsNotNull(action);
+            var written = storage.MovesWritten;
             Assert.IsNull(await next.RequestGameEvent(action));
+            Assert.AreEqual(written + 1, storage.MovesWritten, "A move has to cost the same to save however long the game is.");
         }
         Assert.AreEqual(3, opponentTurns);
-        Assert.AreEqual(game.EventCount, GameState.Load(storage.Saved.GameState).Events.Count());
+        AssertSaved();
+
+        Assert.IsNull(await next.RequestUndo(game.EventCount - 2));
+        AssertSaved();
+
+        // An earlier version saved this game, so storage does not have its moves one by one. Or it failed for a moment.
+        storage.Moves.Clear();
+        Assert.IsNull(await next.RequestSetBotSpeed(0));
+        AssertSaved();
+        storage.Broken = true;
+        Assert.IsNull(await next.RequestUndo(next.Game.EventCount - 1));
+        storage.Broken = false;
+        Assert.IsNull(await next.RequestSetBotSpeed(0));
+        AssertSaved();
+
+        void AssertSaved()
+        {
+            Assert.IsNull(Game.TryLoad(GameState.Load(storage.Saved!.GameState), new Participation(), false, false, out var saved));
+            Assert.AreEqual(GameState.GetStateAsString(next.Game!), GameState.GetStateAsString(saved!));
+        }
     }
 }

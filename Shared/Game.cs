@@ -148,6 +148,9 @@ public partial class Game
             PreviousGameState = this // Store the current game state
         };
 
+        // Each of these is a whole game. Keeping one for every undo in a long game fills up a phone, so only the last three can be restored.
+        PreviousGameState?.PreviousGameState?.ForgetRecentlyUndone();
+
         var maxEventNr = Math.Min(untilEventNr, History.Count);
 
         for (var i = 0; i < maxEventNr; i++)
@@ -164,6 +167,13 @@ public partial class Game
         }
 
         return result;
+    }
+
+    private void ForgetRecentlyUndone()
+    {
+        PreviousGameState = null;
+        RecentlyUndoneEventCount = 0;
+        RecentlyUndoneEvents.Clear();
     }
 
     public Game RestoreRecentlyUndone()

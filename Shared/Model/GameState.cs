@@ -44,30 +44,34 @@ public class GameState
 }
 
 /// <summary>
-/// Turns a game into text that loads into the same game as that of <see cref="GameState.GetStateAsString"/>, but remembers the text of earlier events.
-/// For a game that is saved after every event, this makes each save cost as much as one event instead of the whole game so far.
-/// Events are kept as they were played. The game later adds a portable antidote to the battle plan it was used in; loading does that again.
+/// Keeps track of which moves of a game have been saved, for a game that is saved after every move.
+/// Each save then costs as much as the moves that are new, however long the game is.
+/// Moves are saved as they were played. The game later adds a portable antidote to the battle plan it was used in; loading does that again.
 /// </summary>
 public class GameStateWriter
 {
-    private readonly List<(GameEvent Event, string Text)> _written = [];
+    private readonly List<GameEvent> _saved = [];
 
-    public string GetStateAsString(Game g)
+    /// <summary>The texts of the moves that are not saved yet. They replace whatever was saved from move number <c>From</c> on.</summary>
+    public (int From, string[] Added) GetChanges(Game g)
     {
-        // Undo takes events away and loading replaces them all, so keep only what is still the start of this game's history.
-        var unchanged = 0;
-        while (unchanged < _written.Count && unchanged < g.History.Count && ReferenceEquals(_written[unchanged].Event, g.History[unchanged])) unchanged++;
-        _written.RemoveRange(unchanged, _written.Count - unchanged);
+        // Undo takes moves away and opening another game replaces them all, so keep only what is still the start of this game's history.
+        var from = 0;
+        while (from < _saved.Count && from < g.History.Count && ReferenceEquals(_saved[from], g.History[from])) from++;
 
-        foreach (var e in g.History.Skip(unchanged)) _written.Add((e, Utilities.Serialize<GameEvent>(e)));
-
-        var result = new StringBuilder($"{{\"{nameof(GameState.Version)}\":{g.Version},\"{nameof(GameState._events)}\":[", _written.Sum(w => w.Text.Length + 1) + 64);
-        for (var i = 0; i < _written.Count; i++)
-        {
-            if (i > 0) result.Append(',');
-            result.Append(_written[i].Text);
-        }
-
-        return result.Append("]}").ToString();
+        var added = g.History.Skip(from).ToArray();
+        _saved.RemoveRange(from, _saved.Count - from);
+        _saved.AddRange(added);
+        return (from, added.Select(e => Utilities.Serialize<GameEvent>(e)).ToArray());
     }
+
+    /// <summary>Call this when all moves of this game were just read from where they are saved.</summary>
+    public void SetSaved(Game g)
+    {
+        _saved.Clear();
+        _saved.AddRange(g.History);
+    }
+
+    /// <summary>Call this when saving went wrong: the next save has all moves.</summary>
+    public void SetNothingSaved() => _saved.Clear();
 }

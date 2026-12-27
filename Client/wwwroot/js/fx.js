@@ -31,7 +31,7 @@
     function rotationOf(el) {
         const host = el.closest('[style*="--rot"]');
         if (!host) return 0;
-        const value = parseFloat(getComputedStyle(host).getPropertyValue('--rot'));
+        const value = parseFloat(host.style.getPropertyValue('--rot'));
         return Number.isFinite(value) ? value * Math.PI / 180 : 0;
     }
 
@@ -70,6 +70,22 @@
         });
 
         return { canvas, left, top, width: right - left, height: bottom - top };
+    }
+
+    // Snapshots of the tokens on the map are taken after every move, but most tokens look like they did before, and like each other.
+    let tokenPictures = new Map();
+
+    function tokenSnapshots(imgs, pictures) {
+        return imgs.map((img, index) => {
+            const rect = img.getBoundingClientRect();
+            const key = [img.currentSrc, rect.width.toFixed(1), rect.height.toFixed(1), rotationOf(img), window.devicePixelRatio].join('|');
+            const canvas = pictures.get(key) ?? tokenPictures.get(key);
+            const shot = canvas && rect.width > 0 && rect.height > 0
+                ? { canvas, left: rect.left, top: rect.top, width: rect.width, height: rect.height }
+                : snapshot(img);
+            if (shot) pictures.set(key, shot.canvas);
+            return { el: img, index, shot };
+        }).filter(t => t.shot);
     }
 
     function particlesFor(shot, inward) {
@@ -477,10 +493,11 @@
         const layout = layoutOf(root);
         const reset = resetAtStart || layout !== mapLayout || document.hidden || reducedMotion.matches;
         const next = new Map();
+        const pictures = new Map();
         for (const el of elements) {
             const key = el.dataset.fxKey;
             const imgs = el.tagName === 'IMG' ? [el] : [...el.querySelectorAll('img')];
-            const tokens = imgs.map((img, index) => ({ el: img, index, shot: snapshot(img) })).filter(t => t.shot);
+            const tokens = tokenSnapshots(imgs, pictures);
             if (!tokens.length) continue;
             const label = key.startsWith('force-') ? forceCountElement(el) : null;
             next.set(key, {
@@ -489,6 +506,8 @@
                 group: /^force-/.test(key) ? key.replace(/^force-[^-]+-/, '') : null
             });
         }
+
+        tokenPictures = pictures;
 
         if (reset) {
             releasePendingSync(pending);

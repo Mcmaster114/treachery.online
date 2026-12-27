@@ -337,17 +337,51 @@ public sealed class StrongerBotTests
     {
         var game = NewGame(seed);
         var writer = new GameStateWriter();
+        var moves = new List<string>();
         Play(game, BotsFor(game), () =>
         {
-            var saved = writer.GetStateAsString(game);
+            var saved = Save(game);
             if (game.History.Count % 100 == 0 || game.LatestEvent() is PortableAntidoteUsed) AssertResumesAs(game, saved);
         });
-        AssertResumesAs(game, writer.GetStateAsString(game));
+        AssertResumesAs(game, Save(game));
 
         var undone = game.Undo(game.History.Count / 2);
-        AssertResumesAs(undone, writer.GetStateAsString(undone));
-        Play(undone, BotsFor(undone), () => writer.GetStateAsString(undone));
-        AssertResumesAs(undone, writer.GetStateAsString(undone));
+        AssertResumesAs(undone, Save(undone));
+        Play(undone, BotsFor(undone), () => Save(undone));
+        AssertResumesAs(undone, Save(undone));
+
+        string Save(Game g)
+        {
+            var (from, added) = writer.GetChanges(g);
+            moves.RemoveRange(from, moves.Count - from);
+            moves.AddRange(added);
+            Assert.HasCount(g.History.Count, moves);
+            return $"{{\"Version\":{g.Version},\"_events\":[{string.Join(",", moves)}]}}";
+        }
+    }
+
+    /// <summary>Every undo keeps the game as it was. A long game with many of them would fill up a phone.</summary>
+    [TestMethod]
+    public void TheLastThreeUndosCanBeRestored()
+    {
+        var game = NewGame(74);
+        Play(game, BotsFor(game), () => { });
+        var states = new List<string>();
+        for (var i = 0; i < 5; i++)
+        {
+            states.Add(GameState.GetStateAsString(game));
+            game = game.Undo(game.History.Count - 10);
+        }
+
+        for (var i = 4; i >= 2; i--)
+        {
+            Assert.AreEqual(10, game.RecentlyUndoneEventCount);
+            game = game.RestoreRecentlyUndone();
+            Assert.AreEqual(states[i], GameState.GetStateAsString(game));
+        }
+
+        Assert.AreEqual(0, game.RecentlyUndoneEventCount);
+        Assert.AreSame(game, game.RestoreRecentlyUndone());
     }
 
     private static void AssertResumesAs(Game game, string saved)

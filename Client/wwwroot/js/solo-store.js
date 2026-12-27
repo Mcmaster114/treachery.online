@@ -1,4 +1,6 @@
 // Keep the list and replay in the same transaction, even when iOS suspends the app.
+// "games" holds a record per game under its id, and each of its moves as text under [id, move number]. Saving a move then writes just that
+// move, instead of a game that keeps getting longer. Earlier versions kept the whole game in the first record, as "gameState".
 window.soloStore = (() => {
     let connection;
     function open() {
@@ -19,20 +21,35 @@ window.soloStore = (() => {
         const db = await open();
         return new Promise((resolve, reject) => {
             const tx = db.transaction(["games", "summaries"], mode);
-            const request = operation(tx.objectStore("games"), tx.objectStore("summaries"));
-            tx.oncomplete = () => resolve(request.result);
-            tx.onabort = () => reject(tx.error);
+            const requests = operation(tx.objectStore("games"), tx.objectStore("summaries"));
+            tx.oncomplete = () => resolve(Array.isArray(requests) ? requests.map(r => r.result) : requests.result);
+            tx.onabort = () => reject(tx.error ?? new Error("Not saved"));
         });
     }
+    const movesOf = (id, from = 0) => IDBKeyRange.bound([id, from], [id, []]);
     return {
         list: () => run("readonly", (_, summaries) => summaries.getAll()),
-        read: id => run("readonly", games => games.get(id)),
-        save: (game, summary) => run("readwrite", (games, summaries) => {
-            summaries.put(summary, game.gameId);
-            return games.put(game, game.gameId);
+        read: async id => {
+            const [game, moves] = await run("readonly", games => [games.get(id), games.getAll(movesOf(id))]);
+            if (!game || game.gameState) return game;
+            return { ...game, gameState: `{"Version":${game.version},"_events":[${moves.join(",")}]}` };
+        },
+        // Replaces the moves from number "from" on. Without the moves before that, nothing is saved.
+        save: ({ gameState, ...game }, summary, version, from, moves) => run("readwrite", (games, summaries) => {
+            const id = game.gameId;
+            const saved = games.get(id);
+            saved.onsuccess = () => {
+                if (from > 0 && !(saved.result?.moves >= from)) return saved.transaction.abort();
+                games.delete(movesOf(id, from));
+                moves.forEach((move, i) => games.put(move, [id, from + i]));
+                games.put({ ...game, version, moves: from + moves.length }, id);
+                summaries.put(summary, id);
+            };
+            return [];
         }),
         remove: id => run("readwrite", (games, summaries) => {
             summaries.delete(id);
+            games.delete(movesOf(id));
             return games.delete(id);
         })
     };
