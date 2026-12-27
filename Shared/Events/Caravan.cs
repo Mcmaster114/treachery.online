@@ -38,6 +38,7 @@ public class Caravan : PlacementEvent
         if (To != null && Game.ContainsConflictingAlly(Player, To)) 
             Game.ChosenDestinationsWithAllies.Add(To.Territory);
 
+        Game.FinishInfluencedMove(Initiator);
         Game.CurrentFlightUsed = null;
         Game.CurrentFlightDiscoveryUsed = null;
 

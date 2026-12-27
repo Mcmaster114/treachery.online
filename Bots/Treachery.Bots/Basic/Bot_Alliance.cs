@@ -148,6 +148,7 @@ public partial class BasicBot
             case Faction.Pink:
             case Faction.Cyan:
             case Faction.Grey:
+            case Faction.Crimson:
 
                 if (Game.CurrentMainPhase == MainPhase.ShipmentAndMove && Game.HasActedOrPassed.Contains(Faction))
                     return Math.Max(Resources - 5, 0);
@@ -218,6 +219,7 @@ public partial class BasicBot
         Faction.White => ["WhiteAllowsUseOfNoField"],
         Faction.Cyan => ["CyanAllowsKeepingCards"],
         Faction.Pink => ["PinkSharesAmbassadors"],
+        Faction.Crimson => ["CrimsonSharesInfluence"],
         _ => []
     };
 

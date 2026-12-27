@@ -61,14 +61,21 @@ public partial class Game
         BiddingTriggeredBureaucracy = null;
         BidSequence = new PlayerSequence(this);
         WinningBid = null;
+        StartInfluenceInBidding();
 
         Enter(Version > 150, Phase.BeginningOfBidding, StartBiddingPhase);
     }
 
     internal void StartBiddingPhase()
     {
+        Enter(FiefRulerElectionIsDue, StartFiefRulerElection, GiveFiefRulerCardAndStartBidding);
+    }
+
+    private void ContinueStartOfBidding()
+    {
         var white = GetPlayer(Faction.White);
-        Enter(white != null && Applicable(Rule.WhiteBlackMarket) && !Prevented(FactionAdvantage.WhiteBlackMarket) && white.TreacheryCards.Count > 0,
+        var someoneMayBuy = !IsFiefRuler(Faction.White) || PlayersThatCanBid.Any();
+        Enter(white != null && Applicable(Rule.WhiteBlackMarket) && !Prevented(FactionAdvantage.WhiteBlackMarket) && white.TreacheryCards.Count > 0 && someoneMayBuy,
             Phase.BlackMarketAnnouncement,
             EnterWhiteBidding);
     }
@@ -81,7 +88,7 @@ public partial class Game
 
         //CardSoldOnBlackMarket = null;
 
-        if (NumberOfCardsOnAuction == 0)
+        if (NumberOfCardsOnAuction == 0 || (LandsraadIsPlaying && NumberOfCardsOnAuction < 0))
         {
             Log("Bidding is skipped because no faction is able to buy cards");
             EndBiddingPhase();
@@ -122,6 +129,7 @@ public partial class Game
     internal void StartBiddingRound()
     {
         BiddingRoundWasStarted = true;
+        NextCardIsOnAuction();
         SkipPlayersThatCantBid(BidSequence!);
         Enter(Phase.Bidding);
         CurrentBid = null;
@@ -201,7 +209,10 @@ public partial class Game
 
         if (!usesRedSecretAlly)
         {
+            var receiver = GetPlayer(paymentReceiver);
+            var resourcesOfReceiver = receiver?.Resources ?? 0;
             PayForCard(winner, bid, bidAmount, bidAllyContributionAmount, bidRedContributionAmount, paymentReceiver, ref receiverIncomeMessage);
+            RegisterCardPurchase(winner.Faction, bidAmount, bidAmount + bidAllyContributionAmount + bidRedContributionAmount, paymentReceiver, receiver == null || receiver == winner ? 0 : receiver.Resources - resourcesOfReceiver);
             LogBid(winner, bidAmount, bidAllyContributionAmount, bidRedContributionAmount, receiverIncomeMessage);
         }
         else
@@ -228,7 +239,7 @@ public partial class Game
     {
         for (var i = 0; i < Players.Count; i++)
         {
-            if (sequence.CurrentPlayer.HasRoomForCards) break;
+            if (sequence.CurrentPlayer.MayBuyCards) break;
             sequence.NextPlayer();
         }
     }
@@ -381,6 +392,7 @@ public partial class Game
         CurrentBid = null;
         FactionThatMayReplaceBoughtCard = Faction.None;
         LatestBidByGreenOrGreenAllyWasPassed = false;
+        ForgetInfluencePeek();
         
         Bids.Clear();
 
@@ -506,6 +518,7 @@ public partial class Game
 
         SkipPlayersThatCantBid(BidSequence!);
         WinningBid = null;
+        NextCardIsOnAuction();
         Enter(Phase.Bidding);
     }
 
@@ -599,7 +612,7 @@ public partial class Game
 
     public int NumberOfCardsOnRegularAuction => CardNumber + CardsOnAuction!.Items.Count - 1;
 
-    internal IEnumerable<Player> PlayersThatCanBid => Players.Where(p => p.HasRoomForCards);
+    internal IEnumerable<Player> PlayersThatCanBid => Players.Where(p => p.MayBuyCards);
 
     internal bool NexusAllowsReplacingBoughtCards(Player p)
     {

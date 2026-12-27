@@ -112,9 +112,9 @@
                             <div class="lobby-game-main">
                                 <div class="lobby-game-name">@game.CreatorName</div>
                                 <div class="lobby-game-meta">
-                                    <span>@Name(game.Ruleset), @game.NumberOfPlayers players, @game.MaximumTurns turns@(game.AllowedFactionsInPlay.Count == 12 ? " (all factions)" : "")</span>
+                                    <span>@Name(game.Ruleset), @game.NumberOfPlayers players, @game.MaximumTurns turns@(game.AllowedFactionsInPlay.Count == EstablishPlayers.AvailableFactions().Count() ? " (all factions)" : "")</span>
                                 </div>
-                                @if (game.AllowedFactionsInPlay.Count != 12)
+                                @if (game.AllowedFactionsInPlay.Count != EstablishPlayers.AvailableFactions().Count())
                                 {
                                     @Factions(game.AllowedFactionsInPlay)
                                 }

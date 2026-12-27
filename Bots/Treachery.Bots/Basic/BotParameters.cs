@@ -265,6 +265,7 @@ public class BotParameters
             Faction.White => WhiteParameters.MemberwiseClone(),
             Faction.Pink => PinkParameters.MemberwiseClone(),
             Faction.Cyan => CyanParameters.MemberwiseClone(),
+            Faction.Crimson => GreenParameters.MemberwiseClone(),
             _ => BlackParameters.MemberwiseClone()
         };
 

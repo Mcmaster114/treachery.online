@@ -248,6 +248,29 @@
         KarmaCard = null;
     }
 
+    @if (Game.ShipmentPerkOf(Player) is not LandsraadShipmentPerk.None and var perk && ShipmentType is not ShipmentType.ShipmentSiteToSite)
+    {
+        <div class="ev-note">
+            @switch (perk)
+            {
+                case LandsraadShipmentPerk.CallToArms:
+                    @:Call to Arms: free for up to @Game.CallToArmsMaximum forces.
+                    break;
+                case LandsraadShipmentPerk.ThreeForPriceOfOne:
+                    @:@Name(Faction.White) Influence card: up to 3 forces for the price of 1.
+                    break;
+                case LandsraadShipmentPerk.HalfPrice:
+                    @:@Name(Faction.Orange) Influence card: half price.
+                    break;
+            }
+        </div>
+    }
+
+    @if (ShipmentTo != null && ShipmentType is not ShipmentType.ShipmentBack && Game.TollFor(Player, ShipmentTo) > 0)
+    {
+        <div class="ui-text-info">You also pay a toll of <ResourcesComponent Size="20" Value="@Game.TollFor(Player, ShipmentTo)"/> to @Name(Game.TollCollector).</div>
+    }
+
     <div class="ui-mt-1 ui-text-end">Total cost of shipment: <ResourcesComponent Value="@Cost"/></div>
 
     @if (ShipmentType is ShipmentType.ShipmentNormal && Faction != Faction.Yellow && Game.PreventedFromShipping(Faction))

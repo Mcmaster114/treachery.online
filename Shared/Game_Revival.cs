@@ -84,6 +84,7 @@ public partial class Game
             case Faction.White: nrOfFreeRevivals = 2; break;
             case Faction.Pink: nrOfFreeRevivals = 2; break;
             case Faction.Cyan: nrOfFreeRevivals = 2; break;
+            case Faction.Crimson: nrOfFreeRevivals = 2; break;
         }
         
         if (Version < 176 && CurrentRecruitsPlayed != null) nrOfFreeRevivals *= 2;
@@ -134,7 +135,7 @@ public partial class Game
         return CurrentFreeRevivalPrevention?.Target == f;
     }
 
-    private bool PreventedFromReviving(Faction f)
+    internal bool PreventedFromReviving(Faction f)
     {
         return CurrentKarmaRevivalPrevention != null && CurrentKarmaRevivalPrevention.Target == f;
     }

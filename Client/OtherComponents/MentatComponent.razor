@@ -130,6 +130,41 @@
             </section>
         }
 
+        @if (Game.LandsraadIsPlaying)
+        {
+            <section class="ref-section">
+                <h3 class="ref-section-title">Influence Cards</h3>
+                <ul class="ref-token-list">
+                    @foreach (var f in Game.Players.Select(p => p.Faction).Where(f => f != Faction.Crimson))
+                    {
+                        <li class="ref-token">
+                            <img class="ref-token-img" src="@Client.CurrentSkin.GetImageUrl(f)" alt="" loading="lazy">
+                            <div>
+                                <strong>@Name(f)</strong>
+                                <span>@Name(Faction.Crimson): @LandsraadCards.InfluenceOfLandsraad(f).ToString(Client.CurrentSkin)<br />@Name(f): @LandsraadCards.InfluenceOfRival(f).ToString(Client.CurrentSkin)</span>
+                            </div>
+                        </li>
+                    }
+                </ul>
+            </section>
+
+            <section class="ref-section">
+                <h3 class="ref-section-title">Great Houses</h3>
+                <ul class="ref-token-list">
+                    @foreach (var house in LeaderManager.GetLeaders(Faction.Crimson))
+                    {
+                        <li class="ref-token">
+                            <img class="ref-token-img" src="@Client.CurrentSkin.GetImageUrl(house)" alt="" loading="lazy">
+                            <div>
+                                <strong>@Name(house)</strong>
+                                <span>@LandsraadCards.HouseAdvantage(house.Id).Description.ToString(Client.CurrentSkin)<br />Once per game: @LandsraadCards.HouseEffect(house.Id).Description.ToString(Client.CurrentSkin)</span>
+                            </div>
+                        </li>
+                    }
+                </ul>
+            </section>
+        }
+
         @if (Game.IsPlaying(Faction.Cyan))
         {
             <section class="ref-section">

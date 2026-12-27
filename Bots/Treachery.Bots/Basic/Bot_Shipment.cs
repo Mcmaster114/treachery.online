@@ -82,7 +82,7 @@ public partial class BasicBot
             DecidedShipment = new Shipment(Game, Faction) { Passed = true };
         }
 
-        return Require(DecidedShipment);
+        return UseShipmentPerk(Require(DecidedShipment));
     }
 
     protected virtual bool WillLeaveMyHomeDefenseless(int shippedAmountOfForces, int shippedAmountOfSpecialForces)

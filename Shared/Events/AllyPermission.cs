@@ -74,6 +74,8 @@ public class AllyPermission : GameEvent
 
     public bool PinkSharesAmbassadors { get; set; }
 
+    public bool CrimsonSharesInfluence { get; set; }
+
     public int PermittedResources { get; set; }
 
     public int _permittedKarmaCardId;
@@ -134,6 +136,10 @@ public class AllyPermission : GameEvent
 
             case Faction.Blue:
                 Game.BlueAllowsUseOfVoice = BlueAllowsUseOfVoice;
+                break;
+
+            case Faction.Crimson:
+                Game.CrimsonSharesInfluence = CrimsonSharesInfluence;
                 break;
 
             case Faction.White:

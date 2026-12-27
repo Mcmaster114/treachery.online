@@ -11,9 +11,13 @@
 
 <GameEventComponentLayout IsUrgent="@IsUrgent" BackgroundStyle="@BackgroundStyle" HeaderStyle="@HeaderStyle" BodyStyle="@BodyStyle" CollapsedType="GetType()">
 
-    <Header>Offer an alliance</Header>
+    <Header>@(Player.HasAlly ? "Offer an alliance of three" : "Offer an alliance")</Header>
 
     <Body>
+        @if (IsForThree)
+        {
+            <div class="ev-note">With @Name(Faction.Crimson) and @Name(Player.Is(Faction.Crimson) ? Player.Ally : Game.GetPlayer(Faction.Crimson)!.Ally), this is an alliance of three: together you win with @Game.StrongholdsNeededByAllianceOfThree strongholds.</div>
+        }
         <SelectFromImageComponent @bind-Value="_target" Values="@AllianceOffered.ValidTargets(Game, Player)" Required="true" ImageWidth="40"/>
         <ButtonRowComponent Confirm="Confirm" ConfirmError="@Validation" />
     </Body>
@@ -23,6 +27,8 @@
 @code {
 
     private Faction _target;
+
+    private bool IsForThree => Player.HasAlly || _target == Faction.Crimson && Game.GetPlayer(Faction.Crimson)!.HasAlly;
 
     protected override AllianceOffered ConfirmedResult => new(Game, Faction) { Target = _target };
 }

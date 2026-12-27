@@ -128,6 +128,31 @@ public class GameStatus
                 "Waiting for a card to be returned...",
                 game.CurrentCardTradeOffer!.Player.Ally),
 
+            Phase.InfluenceResponse => Status(game,
+                Express("Will your Speaker cancel the Influence card used by ", game.PendingInfluence?.Initiator, "?"),
+                Express(Faction.Crimson, " may cancel the Influence card used by ", game.PendingInfluence?.Initiator, "..."),
+                Faction.Crimson),
+
+            Phase.FiefRulerNomination => Status(game,
+                Express("Please nominate two factions for Fief Ruler."),
+                Express(Faction.Crimson, " are nominating two factions for Fief Ruler..."),
+                Faction.Crimson),
+
+            Phase.FiefRulerVote => Status(
+                Express("Please vote for the next Fief Ruler."),
+                Express("Factions are voting for the next Fief Ruler..."),
+                game.Players.Where(p => FiefRulerVoted.IsApplicable(game, p)).ToList()),
+
+            Phase.FiefRulerDecision => Status(game,
+                Express("Please decide who becomes Fief Ruler."),
+                Express(Faction.Crimson, " are deciding who becomes Fief Ruler..."),
+                Faction.Crimson),
+
+            Phase.FiefRulerPlacement => Status(game,
+                Express("As Fief Ruler, you may place forces in your stronghold."),
+                Express("The Fief Ruler may place forces in their stronghold..."),
+                game.FiefRuler),
+
             Phase.Bureaucracy => Status(
                 "Please decide whether to apply Bureaucracy to the latest payment.",
                 "Waiting for Bureaucracy to be applied to the latest payment...",
@@ -196,6 +221,11 @@ public class GameStatus
                 Express("Please select your starting force position."),
                 Express(Faction.Cyan, " are selecting their starting force position..."),
                 Faction.Cyan),
+
+            Phase.CrimsonSettingUp => Status(game,
+                Express("Please choose your first Speaker."),
+                Express(Faction.Crimson, " are choosing their first Speaker..."),
+                Faction.Crimson),
 
             Phase.GreySelectingCard => Status(game,
                 Express("Please select your starting Treachery Card."),
@@ -320,7 +350,7 @@ public class GameStatus
             Phase.BlackMarketBidding when game.CurrentAuctionType == AuctionType.BlackMarketSilent => Status(
                 "Please bid.",
                 "Factions are thinking about their bids...",
-                game.Players.Where(p => p.HasRoomForCards && !game.Bids.ContainsKey(p.Faction)).ToList(), game.LatestEvent(typeof(WhiteAnnouncesBlackMarket))),
+                game.Players.Where(p => p.MayBuyCards && !game.Bids.ContainsKey(p.Faction)).ToList(), game.LatestEvent(typeof(WhiteAnnouncesBlackMarket))),
 
             Phase.WhiteAnnouncingAuction => Status(game,
                 Express("Please decide if you will auction a card from your cache First or Last."),
@@ -355,7 +385,7 @@ public class GameStatus
             Phase.Bidding when game.CurrentAuctionType == AuctionType.WhiteSilent => Status(
                 "Please bid.",
                 "Factions are thinking about their bids...",
-                game.Players.Where(p => p.HasRoomForCards && !game.Bids.ContainsKey(p.Faction)).ToList(), game.LatestEvent(typeof(WhiteSpecifiesAuction))),
+                game.Players.Where(p => p.MayBuyCards && !game.Bids.ContainsKey(p.Faction)).ToList(), game.LatestEvent(typeof(WhiteSpecifiesAuction))),
 
             Phase.ReplacingCardJustWon => Status(
                 Express("You might discard the card you just won and draw a new card instead, in case you have the necessary Nexus or alliance advantage."),

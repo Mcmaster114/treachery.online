@@ -46,6 +46,9 @@ public static class BattleWheelState
         typeof(Captured), typeof(AuditCancelled), typeof(Audited), typeof(Retreat), typeof(BattleConcluded), typeof(LoserConcluded),
         typeof(FaceDancerRevealed), typeof(FaceDanced)
     ];
+
+    /// <summary>Influence cards are played all through the turn, but those that affect a battle belong with its battle plans.</summary>
+    public static bool ShowsInfluence(Game game) => game is { CurrentPhase: Phase.BattlePhase, CurrentBattle: not null };
 }
 
 /// <summary>Identity and state of one floating battle wheel.</summary>

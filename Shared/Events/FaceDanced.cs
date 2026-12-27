@@ -85,6 +85,7 @@ public class FaceDanced : PlacementEvent
         if (g.CurrentBattle!.Territory!.IsHomeworld && !p.IsNative(g.CurrentBattle!.Territory)) return false;
         
         var winnerHero = g.WinnerHero;
+        if (g.IsProtectedByRuleOfLaw(winnerHero)) return false;
         if (winnerHero != null && g.BattleWinner != null && !g.IsOccupiedByFactionOrTheirAlly(World.Purple, g.BattleWinner.Value)) return p.FaceDancers.Any(t => t.IsFaceDancer(winnerHero) && !p.RevealedFaceDancers.Contains(t));
 
         return false;
@@ -123,7 +124,8 @@ public class FaceDanced : PlacementEvent
 
             Player.RevealedFaceDancers.Add(facedancer);
 
-            if (!Player.UnrevealedFaceDancers.Any()) ReplaceFacedancers();
+            if (Game.ConsumePurpleInfluence()) ReplaceRevealedFacedancer(facedancer);
+            else if (!Player.UnrevealedFaceDancers.Any()) ReplaceFacedancers();
 
             ReplaceForces();
             Game.FlipBlueAdvisorsWhenAlone();
@@ -173,6 +175,21 @@ public class FaceDanced : PlacementEvent
                 Player.Force,
                 " (", ForcesFromReserve, " from reserves", DetermineSourceLocations(), ")");
         }
+    }
+
+    private void ReplaceRevealedFacedancer(IHero facedancer)
+    {
+        if (Game.TraitorDeck!.IsEmpty) return;
+
+        var replacement = Game.TraitorDeck.Draw();
+        Player.FaceDancers.Remove(facedancer);
+        Player.RevealedFaceDancers.Remove(facedancer);
+        Player.FaceDancers.Add(replacement);
+        Game.TraitorDeck.Items.Add(facedancer);
+        Game.TraitorDeck.Shuffle();
+        Game.Stone(Milestone.Shuffled);
+        Log(Initiator, " replace their revealed Face Dancer");
+        LogTo(Initiator, "Your new Face Dancer is: ", replacement);
     }
 
     private void ReplaceFacedancers()

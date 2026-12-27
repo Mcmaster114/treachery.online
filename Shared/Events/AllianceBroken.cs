@@ -27,7 +27,7 @@ public class AllianceBroken : GameEvent
 
     public override Message? Validate()
     {
-        if (!Player.HasAlly) return Message.Express("You currently have no ally");
+        if (!Player.HasAlly && Game.PactPartner != Initiator) return Message.Express("You currently have no ally");
 
         return null;
     }
@@ -39,6 +39,7 @@ public class AllianceBroken : GameEvent
     protected override void ExecuteConcreteEvent()
     {
         Log();
+        if (Game.PactPartner == Initiator) Game.EndPact();
         Game.BreakAlliance(Initiator);
         Game.LetFactionsDiscardSurplusCards();
     }

@@ -95,6 +95,15 @@ public class Map
 
     public HiddenMobileStronghold HiddenMobileStronghold { get; private set; } = null!;
 
+    /// <summary>The Fief Ruler stronghold, which is only on the map when the Landsraad is playing.</summary>
+    public Location? FiefRulerStronghold { get; private set; }
+
+    public const int CrimsonHomeworldTerritoryId = 61;
+    public const int CrimsonHomeworldLocationId = 105;
+    public const int FiefRulerStrongholdTerritoryId = 62;
+    public const int FiefRulerStrongholdLocationId = 106;
+    public const int CielagoDepressionCenterId = 13;
+
     public Map()
     {
         LocationLookup = new LocationFetcher(this);
@@ -1310,6 +1319,38 @@ public class Map
         TestingStation = AddDiscoveredLocation(58, 102, DiscoveryToken.TestingStation, false);
         Shrine = AddDiscoveredLocation(59, 103, DiscoveryToken.Shrine, false);
         ProcessingStation = AddDiscoveredLocation(60, 104, DiscoveryToken.ProcessingStation, false);
+    }
+
+    /// <summary>
+    /// Adds the Landsraad homeworld and the Fief Ruler stronghold. They are added per game (and not in every map) so
+    /// that games without the Landsraad keep exactly the map, distances and shipping targets they always had.
+    /// </summary>
+    private HashSet<Location>? _locationsNearPolarSink;
+
+    /// <summary>Whether this location is in a territory within 2 territories of the Polar Sink.</summary>
+    public bool IsNearPolarSink(Location l) => (_locationsNearPolarSink ??= [PolarSink, ..FindNeighboursForHmsMovement(PolarSink, 2, true, -1)]).Contains(l);
+
+    internal void AddLandsraadLocations()
+    {
+        if (FiefRulerStronghold != null) return;
+
+        AddHomeworld(CrimsonHomeworldTerritoryId, CrimsonHomeworldLocationId, World.Crimson, Faction.Crimson, true, false, 8, 2, 2, 2);
+
+        var center = _locations[CielagoDepressionCenterId];
+        var stronghold = new Location(FiefRulerStrongholdLocationId)
+        {
+            Territory = new Territory(false, true, true, false, true, true, FiefRulerStrongholdTerritoryId),
+            Sector = center.Sector
+        };
+
+        foreach (var neighbour in center.Neighbours.Append(center).ToList())
+        {
+            stronghold.Neighbours.Add(neighbour);
+            neighbour.Neighbours.Add(stronghold);
+        }
+
+        _locations.Add(stronghold);
+        FiefRulerStronghold = stronghold;
     }
 
     private void AddHomeworld(int territoryId, int locationId, World world, Faction faction, bool isHomeOfNormalForces, bool isHomeOfSpecialForces, int threshold, int battleBonusAtHighThreshold, int battleBonusAtLowThreshold, int resourceAmount)

@@ -1,0 +1,33 @@
+﻿@*
+ * Copyright (C) 2020-2025 Ronald Ossendrijver (admin@treachery.online)
+ * This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License
+ * as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. This
+ * program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details. You should have
+ * received a copy of the GNU General Public License along with this program. If not, see <http://www.gnu.org/licenses/>.
+*@
+@inherits GameEventComponent<FiefRulerVoted>
+
+<GameEventComponentLayout IsUrgent="@IsUrgent" BackgroundStyle="@BackgroundStyle" HeaderStyle="@HeaderStyle" BodyStyle="@BodyStyle" CollapsedType="GetType()">
+
+    <Header>Vote for the Fief Ruler</Header>
+    <Body>
+
+        <div class="ev-note">The winner gets a free card and a stronghold, but can't bid this turn.</div>
+
+        <SelectFromImageComponent @bind-Value="_nominee" Values="Game.FiefRulerNominees" Required="false" ImageWidth="56" />
+
+        <ButtonRowComponent Confirm="Confirm" ConfirmText="@(_nominee == Faction.None ? "Vote" : $"Vote for {Name(_nominee)}")" ConfirmError="@Validation" />
+
+    </Body>
+
+</GameEventComponentLayout>
+
+@code {
+
+    protected override bool IsUrgent => true;
+
+    private Faction _nominee;
+
+    protected override FiefRulerVoted ConfirmedResult => new(Game, Faction) { Nominee = _nominee };
+}

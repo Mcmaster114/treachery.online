@@ -281,7 +281,8 @@ public class AmbassadorActivated : PassableGameEvent, ILocationEvent, IPlacement
 
         if (!Passed && territory != null)
         {
-            Game.AmbassadorsOnPlanet.Remove(territory);
+            var staysOnBoard = Game.ConsumePinkInfluence();
+            if (!staysOnBoard) Game.AmbassadorsOnPlanet.Remove(territory);
             Game.Stone(Milestone.AmbassadorActivated);
 
             var pink = GetPlayer(Faction.Pink)!;
@@ -289,7 +290,11 @@ public class AmbassadorActivated : PassableGameEvent, ILocationEvent, IPlacement
             if (ambassadorFaction == Ambassador.Blue)
             {
                 ambassadorFaction = BlueSelectedAmbassador;
-                Log("The ", Ambassador.Blue, " Ambassador is removed from the game");
+                Log("The ", Ambassador.Blue, staysOnBoard ? " Ambassador stays on the board" : " Ambassador is removed from the game");
+            }
+            else if (staysOnBoard)
+            {
+                Log("The ", ambassadorFaction, " Ambassador stays on the board");
             }
             else if (ambassadorFaction == Ambassador.Pink)
             {
@@ -432,7 +437,10 @@ public class AmbassadorActivated : PassableGameEvent, ILocationEvent, IPlacement
 
                 Log(Initiator, " send ", OrangeForceAmount, Player.Force, " to ", YellowOrOrangeTo);
                 if (YellowOrOrangeTo != null)
+                {
+                    Game.PayToll(Player, YellowOrOrangeTo);
                     Player.ShipForces(YellowOrOrangeTo, OrangeForceAmount);
+                }
                 Game.LastShipmentOrMovement = this;
                 Game.CheckIntrusion(this);
                 Game.DetermineNextShipmentAndMoveSubPhase();

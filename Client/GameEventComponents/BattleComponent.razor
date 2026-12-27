@@ -64,10 +64,10 @@
     var opponentPlan = Frame.IsAggressor ? Game.DefenderPlan : Game.AggressorPlan;
 
     var seesOpponent = (Faction == Faction.Green || Player.Ally == Faction.Green) && Game.CurrentPhase != Phase.KaramaResponse;
-    var foreseen = new[] { Game.CurrentPrescience?.Aspect, Game.CurrentNexusPrescience?.GreenPrescienceAspect }.OfType<PrescienceAspect>().ToArray();
+    var foreseen = new[] { Game.CurrentPrescience?.Aspect, Game.CurrentNexusPrescience?.GreenPrescienceAspect, Game.CurrentInfluencePrescience?.Aspect }.OfType<PrescienceAspect>().ToArray();
 }
 
-<BattleWheelCard Frame="Frame" LeftTitle="Battle plan" RightFlap="EndActions" Editing="true" Lines="@(ActionLines + (mayUseMessiah ? 1 : 0) + (Game.CurrentVoice != null ? 1 : 0) + (seesOpponent ? Game.GreenKarma ? 2 : foreseen.Length : 0))">
+<BattleWheelCard Frame="Frame" LeftTitle="Battle plan" RightFlap="EndActions" Editing="true" Lines="@(ActionLines + (mayUseMessiah ? 1 : 0) + (Game.CurrentVoice != null ? 1 : 0) + (Game.FactionWithForbiddenDefense != Faction.None ? 1 : 0) + (seesOpponent ? Game.GreenKarma ? 2 : foreseen.Length : 0))">
 <Wheel>
 <div class="bwl-face">
     <div class="bwl-board">
@@ -275,6 +275,12 @@
                 }
             }
 
+
+            @if (Game.FactionWithForbiddenDefense != Faction.None)
+            {
+                var mine = Game.FactionWithForbiddenDefense == Faction;
+                <span class="bw-chip bw-power @(mine ? "is-warn" : "is-good")"><FactionComponent Faction="Faction.Crimson" Diameter="22" /> @(mine ? "You" : "Opponent") may not use @(Game.PoisonDefenseIsForbidden ? "poison" : "projectile") defenses</span>
+            }
 
             @if (!Game.Applicable(Rule.SE_BattleResolution) && !Battle.ValidBattleHeroes(Game, opponent).Any())
             {

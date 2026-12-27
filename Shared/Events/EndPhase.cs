@@ -340,7 +340,7 @@ public class EndPhase : GameEvent
         else
         {
             if (Game.Version >= 132) Game.MainPhaseEnd();
-            Game.Enter(Phase.ResurrectionReport);
+            Game.Enter(Game.FiefRulerMayPlaceForces, Phase.FiefRulerPlacement, Phase.ResurrectionReport);
         }
     }
 
@@ -371,6 +371,7 @@ public class EndPhase : GameEvent
     private void EnterBattlePhase()
     {
         Game.ReturnConflictingAlliedForcesAtPhaseEnd();
+        Game.SeparateForcesOfPact();
         Game.MainPhaseStart(MainPhase.Battle);
         Game.NrOfBattlesFought = 0;
         Game.BattleSequence = new PlayerSequence(Game);
@@ -415,6 +416,7 @@ public class EndPhase : GameEvent
         Game.CurrentPinkBattleContribution = 0;
         Game.GreenKarma = false;
         Game.PinkKarmaBonus = 0;
+        Game.EndInfluenceInBattle();
     }
 
     private void EnterSpiceCollectionPhase()

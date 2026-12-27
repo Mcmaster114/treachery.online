@@ -84,10 +84,22 @@
         typeof(CharityClaimed), typeof(Revival), typeof(RequestPurpleRevival), typeof(AcceptOrCancelPurpleRevival), typeof(RecruitsPlayed),
         typeof(AllianceOffered), typeof(AmbassadorPlaced), typeof(TerrorPlanted), typeof(ExtortionPrevented), typeof(BrownEconomics),
         typeof(RedDiscarded), typeof(ReplacedCardWon), typeof(VendettaStarted), typeof(DiscoveryEntered), typeof(DiscoveryRevealed),
-        typeof(TestingStationUsed), typeof(StormSpellPlayed), typeof(MetheorPlayed), typeof(ThumperPlayed), typeof(HarvesterPlayed)
+        typeof(TestingStationUsed), typeof(StormSpellPlayed), typeof(MetheorPlayed), typeof(ThumperPlayed), typeof(HarvesterPlayed), typeof(SpeakerNamed)
     ];
 
     public static int ChoicesLostByContinuing(IEnumerable<Type> actions) => actions.Count(LostByContinuing.Contains);
+
+    /// <summary>Influence cards and Great Houses can be used at several moments. This is only about those that can't be used anymore after this phase.</summary>
+    public static int LandsraadChoicesLostByContinuing(Game game, Player? player, IReadOnlyCollection<Type> actions)
+    {
+        if (player == null || !game.LandsraadIsPlaying) return 0;
+
+        var influence = actions.Contains(typeof(InfluencePlayed)) && InfluencePlayed.ValidInfluences(game, player).Any(f => f == player.Faction
+            ? f is Faction.Blue or Faction.Brown or Faction.Black or Faction.Cyan
+            : f is Faction.Brown or Faction.Purple or Faction.Black or Faction.Green);
+        var ban = actions.Contains(typeof(HousePlayed)) && game.MayUseHouse(LeaderManager.ColusId);
+        return (influence ? 1 : 0) + (ban ? 1 : 0);
+    }
 
     [Parameter] public bool CanEndPhase { get; set; }
 
@@ -114,7 +126,7 @@
                 Game.CurrentPhase == Phase.BiddingReport ||
                 Game.CurrentPhase == Phase.BattleReport ||
                 Game.CurrentPhase == Phase.BeginningOfCollection && Game.DiscoveriesOnPlanet.Any() ||
-                Game.CurrentPhase == Phase.Contemplate && (Game.IsPlaying(Faction.Brown) || Game.IsPlaying(Faction.Cyan))))
+                Game.CurrentPhase == Phase.Contemplate && (Game.IsPlaying(Faction.Brown) || Game.IsPlaying(Faction.Cyan) || Client.Faction == Faction.Crimson)))
         {
             TicksPassed = 0;
             AutoConfirm = false;

@@ -42,6 +42,7 @@ public partial class Game
     public bool WhiteAllowsUseOfNoField { get; internal set; }
     public bool CyanAllowsKeepingCards { get; internal set; }
     public bool PinkSharesAmbassadors { get; internal set; }
+    public bool CrimsonSharesInfluence { get; internal set; }
 
     internal void MakeAlliance(Faction a, Faction b)
     {
@@ -81,6 +82,8 @@ public partial class Game
 
         if (initiator is null || currentAlly is null) return;
         
+        if (f == Faction.Crimson || initiator.Ally == Faction.Crimson) EndPact();
+
         if (Version <= 150)
         {
             if (f == Faction.Orange || initiator.Ally == Faction.Orange) OrangeAllowsShippingDiscount = false;
@@ -137,6 +140,7 @@ public partial class Game
             case Faction.White: WhiteAllowsUseOfNoField = permission; break;
             case Faction.Cyan: CyanAllowsKeepingCards = permission; break;
             case Faction.Pink: PinkSharesAmbassadors = permission; break;
+            case Faction.Crimson: CrimsonSharesInfluence = permission; break;
         }
     }
 

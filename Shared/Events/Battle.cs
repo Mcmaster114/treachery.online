@@ -231,7 +231,7 @@ public class Battle : GameEvent
         if (IsUsingPortableAntidote(Game, Initiator))
         {
             OriginalDefense = Defense;
-            Defense = Game.TreacheryDiscardPile!.Items.FirstOrDefault(c => c.IsPortableAntidote);
+            Defense = Game.TreacheryDiscardPile!.Items.FirstOrDefault(c => c.IsPortableAntidote) ?? Game.WhiteCache.FirstOrDefault(c => c.IsPortableAntidote);
         }
     }
 
@@ -390,6 +390,14 @@ public class Battle : GameEvent
                 result.DefTotal += (int)Math.Ceiling(0.5f * (pink?.AnyForcesIn(territory) ?? 0));
         }
 
+        if (game.LandsraadIsPlaying)
+        {
+            result.AggDefianceContribution = game.DefianceBonus(result.Aggressor, result.Defender);
+            result.DefDefianceContribution = game.DefianceBonus(result.Defender, result.Aggressor);
+            result.AggTotal += result.AggDefianceContribution;
+            result.DefTotal += result.DefDefianceContribution;
+        }
+
         agg.DeactivateDynamicWeapons();
         def.DeactivateDynamicWeapons();
 
@@ -480,7 +488,7 @@ public class Battle : GameEvent
             AffectedByVoice(Game, Player, Game.CurrentVoice) &&
             Game.CurrentVoice is { Must: true } currentVoice &&
             currentVoice.Type != TreacheryCardType.Mercenary &&
-            p.TreacheryCards.Any(c => Voice.IsVoicedBy(Game, true, true, c.Type, currentVoice.Type) || Voice.IsVoicedBy(Game, false, true, c.Type, currentVoice.Type)) &&
+            p.TreacheryCards.Where(c => !Game.DefenseIsForbidden(p, c) || c.IsWeapon && c.Type != TreacheryCardType.Chemistry).Any(c => Voice.IsVoicedBy(Game, true, true, c.Type, currentVoice.Type) || !Game.DefenseIsForbidden(p, c) && Voice.IsVoicedBy(Game, false, true, c.Type, currentVoice.Type)) &&
             (Weapon == null || !Voice.IsVoicedBy(Game, true, true, Weapon.Type, currentVoice.Type)) && (Defense == null || !Voice.IsVoicedBy(Game, false, true, Defense.Type, currentVoice.Type)))
             return Message.Express("You must use a ", currentVoice.Type);
 
@@ -497,11 +505,12 @@ public class Battle : GameEvent
 
     private static float ForceValue(Game g, Faction player, Faction opponent, int forces, int specialForces, int forcesAtHalfStrength, int specialForcesAtHalfStrength)
     {
-        var nrOfForcesToCountAsSpecialDueToRedCunning = g.CurrentRedCunning != null && g.CurrentRedCunning.Initiator == player ? Math.Min(5, forces) : 0;
+        var maximumForcesToCountAsSpecial = (g.CurrentRedCunning != null && g.CurrentRedCunning.Initiator == player ? 5 : 0) + (g.RedInfluenceIsActive && player == Faction.Red ? 3 : 0);
+        var nrOfForcesToCountAsSpecialDueToRedCunning = Math.Min(maximumForcesToCountAsSpecial, forces);
         var forcesAdjustedForCunning = forces - nrOfForcesToCountAsSpecialDueToRedCunning;
         var specialForcesAdjustedForCunning = specialForces + nrOfForcesToCountAsSpecialDueToRedCunning;
 
-        var nrOfForcesAtHalfStrengthToCountAsSpecialDueToRedCunning = g.CurrentRedCunning != null && g.CurrentRedCunning.Initiator == player ? Math.Max(0, Math.Min(5, forcesAtHalfStrength) - nrOfForcesToCountAsSpecialDueToRedCunning) : 0;
+        var nrOfForcesAtHalfStrengthToCountAsSpecialDueToRedCunning = Math.Max(0, Math.Min(maximumForcesToCountAsSpecial, forcesAtHalfStrength) - nrOfForcesToCountAsSpecialDueToRedCunning);
         var forcesAtHalfStrengthAdjustedForCunning = forcesAtHalfStrength - nrOfForcesAtHalfStrengthToCountAsSpecialDueToRedCunning;
         var specialForcesAtHalfStrengthAdjustedForCunning = specialForcesAtHalfStrength + nrOfForcesAtHalfStrengthToCountAsSpecialDueToRedCunning;
 
@@ -656,7 +665,7 @@ public class Battle : GameEvent
 
             foreach (var battalions in g.OccupyingForcesOnPlanet.Where(l => (mayBattleUnderStorm || l.Key.Sector != g.SectorInStorm) && locationsWithinRange.Contains(l.Key)))
             {
-                var defenders = battalions.Value.Where(b => b.Faction != player.Faction && b.Faction != player.Ally);
+                var defenders = battalions.Value.Where(b => b.Faction != player.Faction && !g.IsOnSideOf(player, b.Faction));
 
                 foreach (var faction in defenders.Select(b => b.Faction))
                 {
@@ -833,7 +842,7 @@ public class Battle : GameEvent
         var fightingOnOwnHomeworld = territoryOfBattle != null && p.IsNative(territoryOfBattle);
         var forcesToRevealUnderNoField = territoryOfBattle != null && p.Is(Faction.White) && p.SpecialForcesIn(territoryOfBattle) != 0 ? Math.Min(p.ForcesInReserve, g.CurrentNoFieldValue) : 0;
 
-        return p.TreacheryCards.Where(c =>
+        return p.TreacheryCards.Where(c => !g.DefenseIsForbidden(p, c)).Where(c =>
             (c.Type != TreacheryCardType.WeirdingWay && (c.IsDefense || c.Type == TreacheryCardType.Useless)) ||
             (c.Type == TreacheryCardType.WeirdingWay && withWeapon is { IsWeapon: true } && withWeapon.Type != TreacheryCardType.Chemistry) ||
             (c.Type == TreacheryCardType.Reinforcements && p.ForcesInReserve + p.SpecialForcesInReserve - forcesToRevealUnderNoField >= 3) ||

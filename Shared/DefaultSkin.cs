@@ -488,7 +488,12 @@ public static class DefaultSkin
                     [1059] = "Hiih Resser",
                     [1060] = "Trin Kronos",
                     [1061] = "Grieu Kronos",
-                    [1062] = "Vando Terboli"
+                    [1062] = "Vando Terboli",
+                    [1063] = "Thorvald",
+                    [1064] = "Colus",
+                    [1065] = "Vox",
+                    [1066] = "Hagal",
+                    [1067] = "Molay"
                 }
             ).ToDictionary(kvp => kvp.Key, kvp => kvp.Value),
 
@@ -574,7 +579,12 @@ public static class DefaultSkin
                     [1059] = DEFAULT_ART_LOCATION + "/art/person1059.png",
                     [1060] = DEFAULT_ART_LOCATION + "/art/person1060.png",
                     [1061] = DEFAULT_ART_LOCATION + "/art/person1061.png",
-                    [1062] = DEFAULT_ART_LOCATION + "/art/person1062.png"
+                    [1062] = DEFAULT_ART_LOCATION + "/art/person1062.png",
+                    [1063] = DEFAULT_ART_LOCATION + "/art/person1063.png",
+                    [1064] = DEFAULT_ART_LOCATION + "/art/person1064.png",
+                    [1065] = DEFAULT_ART_LOCATION + "/art/person1065.png",
+                    [1066] = DEFAULT_ART_LOCATION + "/art/person1066.png",
+                    [1067] = DEFAULT_ART_LOCATION + "/art/person1067.png"
                 }
             ).ToDictionary(kvp => kvp.Key, kvp => kvp.Value),
 
@@ -646,7 +656,9 @@ public static class DefaultSkin
                 [57] = "Cistern",
                 [58] = "Ecological Testing Station",
                 [59] = "Shrine",
-                [60] = "Orgiz Processing Station"
+                [60] = "Orgiz Processing Station",
+                [61] = "Minor House Worlds",
+                [62] = "Fief Ruler Stronghold"
 
             }).ToDictionary(kvp => kvp.Key, kvp => kvp.Value),
 
@@ -693,7 +705,8 @@ public static class DefaultSkin
             [38] = "M203 321.8 L184 323.6 L181.7 329.7 L171.4 334.5 L170.7 336.9 L169 338.4 L168.8 352.2 L169.5 354.8 L169.2 362 L153.5 379 L149.2 389.6 L151.8 392.5 L154.6 397.9 L154.7 405.1 L149.7 409.5 L150.7 420.7 L159 438.5 L160.5 453.3 L169.6 459.3 L178.4 459.3 L176.5 428.8 L186.5 417.4 L193.6 384.7 L202.8 339.8 L203 321.8 z",
             [39] = "M235.3 328 L225.7 331.5 L212.5 368.9 L213.3 388.3 L224.1 410 L264.1 340.8 L256.8 341.8 L248.8 338.5 L242.4 332.3 L238.9 332 L235.3 328 z",
             [40] = "M178.419 459.259L169.587 459.259L160.505 453.319L158.971 438.467L150.68 420.751L149.705 409.503L154.737 405.115L154.583 397.874L151.821 392.536L149.214 389.651L140.11 387.414L129.214 381.509L123.695 381.768L117.344 375.877L106.295 374.956L53.249 394.264C71.319 445.451 110.68 493.501 159.847 521.302L179.48 487.295L183.096 466.835L178.419 459.259ZM139.629 430.025L139.629 430.025L117.001 449.011L96.807 427.145L91.241 407.55L97.789 396.841L112.334 391.744L125.942 395.017L128.561 401.424L129.122 408.954Z",
-            [41] = "M193.6 384.7 L186.5 417.4 L176.5 428.8 L178.4 459.3 L183.1 466.8 L179.5 487.3 L195.1 486.8 L208.8 474 L210.1 462.8 L217.3 453.4 L219.7 438.3 L218 432.7 L224.5 427.7 L221.1 424.6 L219.8 417.5 L224.1 410 L213.3 388.3 L212.5 368.9 L193.6 384.7 z"
+            [41] = "M193.6 384.7 L186.5 417.4 L176.5 428.8 L178.4 459.3 L183.1 466.8 L179.5 487.3 L195.1 486.8 L208.8 474 L210.1 462.8 L217.3 453.4 L219.7 438.3 L218 432.7 L224.5 427.7 L221.1 424.6 L219.8 417.5 L224.1 410 L213.3 388.3 L212.5 368.9 L193.6 384.7 z",
+            [62] = "M275 460 L279 452.5 L287 450.5 L296 451.5 L303 457 L304.5 466 L301.5 476 L293 481.5 L283 481.5 L275.5 476 L272.5 468 z"
         },
 
         LocationCenter_Point = new Dictionary<int, PointD>
@@ -783,7 +796,8 @@ public static class DefaultSkin
             [82] = new (79, 408), //Habbanya Ridge Flat (West Sector)
             [83] = new (152, 485), //Habbanya Ridge Flat (East Sector)
             [84] = new (205, 402), //Cielago West (North Sector)
-            [85] = new (201, 463) //Cielago West (South Sector)
+            [85] = new (201, 463), //Cielago West (South Sector)
+            [106] = new (289, 468) //Fief Ruler Stronghold
         },
 
         LocationSpice_Point = new Dictionary<int, PointD>
@@ -831,7 +845,8 @@ public static class DefaultSkin
             ).Concat(Game.ExpansionLevel < 3 ? Array.Empty<KeyValuePair<Faction, string>>() : new Dictionary<Faction, string>
                 {
                     [Faction.Pink] = "Ecaz",
-                    [Faction.Cyan] = "Moritani"
+                    [Faction.Cyan] = "Moritani",
+                    [Faction.Crimson] = "Landsraad"
                 }
             ).ToDictionary(kvp => kvp.Key, kvp => kvp.Value),
 
@@ -857,7 +872,8 @@ public static class DefaultSkin
             ).Concat(Game.ExpansionLevel < 3 ? Array.Empty<KeyValuePair<Faction, string>>() : new Dictionary<Faction, string>
                 {
                     [Faction.Pink] = DEFAULT_ART_LOCATION + "/art/faction11.svg",
-                    [Faction.Cyan] = DEFAULT_ART_LOCATION + "/art/faction12.svg"
+                    [Faction.Cyan] = DEFAULT_ART_LOCATION + "/art/faction12.svg",
+                    [Faction.Crimson] = DEFAULT_ART_LOCATION + "/art/faction13.svg"
                 }
             ).ToDictionary(kvp => kvp.Key, kvp => kvp.Value),
 
@@ -883,7 +899,8 @@ public static class DefaultSkin
             ).Concat(Game.ExpansionLevel < 3 ? Array.Empty<KeyValuePair<Faction, string>>() : new Dictionary<Faction, string>
                 {
                     [Faction.Pink] = DEFAULT_ART_LOCATION + "/art/faction11.svg",
-                    [Faction.Cyan] = DEFAULT_ART_LOCATION + "/art/faction12.svg"
+                    [Faction.Cyan] = DEFAULT_ART_LOCATION + "/art/faction12.svg",
+                    [Faction.Crimson] = DEFAULT_ART_LOCATION + "/art/faction13.svg"
                 }
             ).ToDictionary(kvp => kvp.Key, kvp => kvp.Value),
 
@@ -909,7 +926,8 @@ public static class DefaultSkin
             ).Concat(Game.ExpansionLevel < 3 ? Array.Empty<KeyValuePair<Faction, string>>() : new Dictionary<Faction, string>
                 {
                     [Faction.Pink] = DEFAULT_ART_LOCATION + "/art/faction11.svg",
-                    [Faction.Cyan] = DEFAULT_ART_LOCATION + "/art/faction12.svg"
+                    [Faction.Cyan] = DEFAULT_ART_LOCATION + "/art/faction12.svg",
+                    [Faction.Crimson] = DEFAULT_ART_LOCATION + "/art/faction13.svg"
                 }
             ).ToDictionary(kvp => kvp.Key, kvp => kvp.Value),
 
@@ -935,7 +953,8 @@ public static class DefaultSkin
             ).Concat(Game.ExpansionLevel < 3 ? Array.Empty<KeyValuePair<Faction, string>>() : new Dictionary<Faction, string>
                 {
                     [Faction.Pink] = DEFAULT_ART_LOCATION + "/art/faction11force.svg",
-                    [Faction.Cyan] = DEFAULT_ART_LOCATION + "/art/faction12force.svg"
+                    [Faction.Cyan] = DEFAULT_ART_LOCATION + "/art/faction12force.svg",
+                    [Faction.Crimson] = DEFAULT_ART_LOCATION + "/art/faction13force.svg"
                 }
             ).ToDictionary(kvp => kvp.Key, kvp => kvp.Value),
 
@@ -978,7 +997,8 @@ public static class DefaultSkin
             ).Concat(Game.ExpansionLevel < 3 ? Array.Empty<KeyValuePair<Faction, string>>() : new Dictionary<Faction, string>
                 {
                     [Faction.Pink] = "#a85f9c",
-                    [Faction.Cyan] = "#289caa"
+                    [Faction.Cyan] = "#289caa",
+                    [Faction.Crimson] = "#b3205f"
                 }
             ).ToDictionary(kvp => kvp.Key, kvp => kvp.Value),
 
@@ -1005,7 +1025,8 @@ public static class DefaultSkin
             ).Concat(Game.ExpansionLevel < 3 ? Array.Empty<KeyValuePair<Faction, string>>() : new Dictionary<Faction, string>
                 {
                     [Faction.Pink] = "forces",
-                    [Faction.Cyan] = "forces"
+                    [Faction.Cyan] = "forces",
+                    [Faction.Crimson] = "forces"
                 }
             ).ToDictionary(kvp => kvp.Key, kvp => kvp.Value),
 
@@ -1032,7 +1053,8 @@ public static class DefaultSkin
             ).Concat(Game.ExpansionLevel < 3 ? Array.Empty<KeyValuePair<Faction, string>>() : new Dictionary<Faction, string>
                 {
                     [Faction.Pink] = "-",
-                    [Faction.Cyan] = "-"
+                    [Faction.Cyan] = "-",
+                    [Faction.Crimson] = "-"
                 }
             ).ToDictionary(kvp => kvp.Key, kvp => kvp.Value),
 
@@ -1158,7 +1180,8 @@ public static class DefaultSkin
             [World.White] = DEFAULT_ART_LOCATION + "/art/faction10planet.svg",
 
             [World.Pink] = DEFAULT_ART_LOCATION + "/art/faction11planet.svg",
-            [World.Cyan] = DEFAULT_ART_LOCATION + "/art/faction12planet.svg"
+            [World.Cyan] = DEFAULT_ART_LOCATION + "/art/faction12planet.svg",
+            [World.Crimson] = DEFAULT_ART_LOCATION + "/art/faction13planet.svg"
         },
 
         HomeWorldCardImage_URL = Game.ExpansionLevel < 3 ? new() : new Dictionary<World, string>
@@ -1178,7 +1201,8 @@ public static class DefaultSkin
             [World.White] = DEFAULT_ART_LOCATION + "/art/RicheseCard.gif",
 
             [World.Pink] = DEFAULT_ART_LOCATION + "/art/EcazCard.gif",
-            [World.Cyan] = DEFAULT_ART_LOCATION + "/art/GrummanCard.gif"
+            [World.Cyan] = DEFAULT_ART_LOCATION + "/art/GrummanCard.gif",
+            [World.Crimson] = DEFAULT_ART_LOCATION + "/art/LandsraadCard.gif"
         },
 
         NexusCardImage_URL = Game.ExpansionLevel < 3 ? new() : new Dictionary<Nexus, string>
@@ -1323,6 +1347,8 @@ public static class DefaultSkin
             [Milestone.FaceDanced] = DEFAULT_ART_LOCATION + "/art/laughter.mp3",
             [Milestone.Clairvoyance] = DEFAULT_ART_LOCATION + "/art/clairvoyance.mp3",
             [Milestone.Karma] = DEFAULT_ART_LOCATION + "/art/karma.mp3",
+            [Milestone.InfluencePlayed] = DEFAULT_ART_LOCATION + "/art/bribe.mp3",
+            [Milestone.FiefRulerChosen] = DEFAULT_ART_LOCATION + "/art/fairybell.mp3",
             [Milestone.Bribe] = DEFAULT_ART_LOCATION + "/art/bribe.mp3",
             [Milestone.GameWon] = DEFAULT_ART_LOCATION + "/art/win.mp3",
             [Milestone.Amal] = DEFAULT_ART_LOCATION + "/art/flute.mp3",

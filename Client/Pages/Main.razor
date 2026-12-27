@@ -181,7 +181,7 @@ else
             var sheetExpanded = _phoneSheetExpanded && !picking;
             var canContinue = !Client.IsObserver && Client.Actions.Contains(typeof(EndPhase));
             var continueOnMap = canContinue && !_phoneSheetExpanded;
-            var openChoices = continueOnMap ? GameStatusComponent.ChoicesLostByContinuing(Client.Actions) : 0;
+            var openChoices = continueOnMap ? GameStatusComponent.ChoicesLostByContinuing(Client.Actions) + GameStatusComponent.LandsraadChoicesLostByContinuing(Client.Game!, Client.Player, Client.Actions) : 0;
         }
         <aside class="game-rail @(Client.IsObserver ?"observer-rail" : "") @(sheetExpanded ? "sheet-expanded" : "sheet-collapsed")" aria-label="Game controls">
             <button class="sheet-handle" type="button" aria-expanded="@sheetExpanded" @onclick="TogglePhoneSheet"

@@ -17,7 +17,7 @@
         @if (LoserConcluded.CardsLoserMayKeep(Game).Any())
         {
             <SelectFromImageComponent @bind-Value="CardToKeep" Values=@LoserConcluded.CardsLoserMayKeep(Game) Required=false ImageWidth="80">
-                <Label>You may select one card to keep:</Label>
+                <Label>@(UsesInfluence ? $"You may use the {Name(Faction.Cyan)} Influence card to keep one card:" : "You may select one card to keep:")</Label>
             </SelectFromImageComponent>
         }
         else
@@ -86,6 +86,8 @@
     internal TreacheryCard? CardToKeep;
 
     internal bool Assassinate;
+
+    private bool UsesInfluence => LoserConcluded.KeepsCardWithInfluence(Game, Player);
 
     internal int KarmaDecision = LoserConcluded.KARMA_NO;
 

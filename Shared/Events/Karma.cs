@@ -49,6 +49,9 @@ public class Karma : GameEvent
         return null;
     }
 
+    private static bool MayPreventInfluence(Game g, Player p) =>
+        g.LandsraadIsPlaying && p.Faction != Faction.Crimson && g.CurrentMainPhase < MainPhase.Contemplate && g.InfluenceUsesLeft > 0 && g.InfluenceHeld.Count > 0;
+
     public static IEnumerable<FactionAdvantage> ValidFactionAdvantages(Game g, Player p)
     {
         if (g.Applicable(Rule.SE_Karama))
@@ -71,12 +74,15 @@ public class Karma : GameEvent
             if (g.CurrentMainPhase == MainPhase.ShipmentAndMove && p.Faction != Faction.Orange && g.IsPlaying(Faction.Orange) &&
                 !g.HasActedOrPassed.Contains(Faction.Orange) && g.CurrentPhase != Phase.OrangeShip)
                 advantages.Add(FactionAdvantage.OrangeDetermineMoveMoment);
+            if (MayPreventInfluence(g, p)) advantages.Add(FactionAdvantage.CrimsonInfluence);
             return advantages.Where(a => !g.Prevented(a));
         }
         var result = new List<FactionAdvantage>
         {
             FactionAdvantage.None
         };
+
+        if (MayPreventInfluence(g, p)) result.Add(FactionAdvantage.CrimsonInfluence);
 
         if (p.Faction != Faction.Green && g.IsPlaying(Faction.Green))
         {

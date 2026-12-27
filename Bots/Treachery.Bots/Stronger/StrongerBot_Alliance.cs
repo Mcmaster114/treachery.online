@@ -25,6 +25,7 @@ public partial class StrongerBot
         Faction.Brown => 0.7f,
         Faction.Cyan => 0.6f,
         Faction.Pink => 0.55f,
+        Faction.Crimson => 0.65f,
         Faction.White => 0.55f,
         _ => 1
     };

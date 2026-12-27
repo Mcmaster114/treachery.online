@@ -94,6 +94,12 @@ public class LoserConcluded : GameEvent
         return g.CardsToBeDiscardedByLoserAfterBattle;
     }
 
+    /// <summary>Whether keeping a card is done with the Moritani Influence card, and not with an alliance or a Nexus card.</summary>
+    public static bool KeepsCardWithInfluence(Game g, Player p) =>
+        !(p.Ally == Faction.Cyan && g.CyanAllowsKeepingCards) &&
+        !g.SecretAllyAllowsKeepingCardsAfterLosingBattle &&
+        g.InfluenceAllowsKeepingCards(p);
+
     public static bool IsApplicable(Game g, Player? p)
     {
         if (p == null) return false;
@@ -133,12 +139,20 @@ public class LoserConcluded : GameEvent
 
     protected override void ExecuteConcreteEvent()
     {
-        if (KeptCard != null)
+        var keptCard = KeptCard;
+
+        if (keptCard != null)
         {
             if (Game.SecretAllyAllowsKeepingCardsAfterLosingBattle)
             {
                 Game.SecretAllyAllowsKeepingCardsAfterLosingBattle = false;
-                Game.PlayNexusCard(Player, "Secret Ally", " to keep ", KeptCard);
+                Game.PlayNexusCard(Player, "Secret Ally", " to keep ", keptCard);
+            }
+            else if (KeepsCardWithInfluence(Game, Player))
+            {
+                Log(Initiator, " use the ", Faction.Cyan, " Influence card to keep ", keptCard);
+                Game.Stone(Milestone.InfluencePlayed);
+                if (!Game.UseInfluenceOfLandsraad(Player, Faction.Cyan)) keptCard = null;
             }
             else
             {
@@ -146,7 +160,7 @@ public class LoserConcluded : GameEvent
             }
         }
 
-        foreach (var c in Game.CardsToBeDiscardedByLoserAfterBattle.Where(c => c != KeptCard)) Game.Discard(c);
+        foreach (var c in Game.CardsToBeDiscardedByLoserAfterBattle.Where(c => c != keptCard)) Game.Discard(c);
 
         Game.CardsToBeDiscardedByLoserAfterBattle.Clear();
 

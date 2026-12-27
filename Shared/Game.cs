@@ -699,9 +699,17 @@ public partial class Game
         {
             Log(player.Faction, " discard ", card);
             player.TreacheryCards.Remove(card);
-            TreacheryDiscardPile!.PutOnTop(card);
             RegisterKnown(card);
-            RecentlyDiscarded.Add(card, player.Faction);
+            if (ReturnsToWhite(card))
+            {
+                WhiteCache.Add(card);
+                Log(card, " returns to ", Faction.White);
+            }
+            else
+            {
+                TreacheryDiscardPile!.PutOnTop(card);
+                RecentlyDiscarded.Add(card, player.Faction);
+            }
             Stone(Milestone.Discard);
 
             if (card.Type is not (TreacheryCardType.Poison or TreacheryCardType.ProjectileAndPoison
@@ -990,7 +998,9 @@ public partial class Game
             result = 2 + planetologyBonus;
         else if (p.Is(Faction.Grey) && !Prevented(FactionAdvantage.GreyCyborgExtraMove) && moved.Any(b => b.AmountOfSpecialForces > 0)) result = 2 + planetologyBonus;
 
-        return result + brownExtraMoveBonus;
+        var influenceBonus = InfluenceExtraMover != Faction.None && InfluenceExtraMover == p.Faction ? 1 : 0;
+
+        return result + brownExtraMoveBonus + influenceBonus;
     }
 
     public IEnumerable<Location> LocationsWithAnyForcesNotInStorm(Player p)
@@ -1000,12 +1010,12 @@ public partial class Game
 
     public bool IsNotFull(Player p, Location l)
     {
-        return
+        return LandsraadAllowsEntering(p, l) && (
             !(l.Territory.IsStronghold || l.Territory.IsHomeworld) ||
             (p.Is(Faction.Blue) && p.SpecialForcesIn(l) > 0) ||
             (p.Is(Faction.Pink) && p.HasAlly && p.AlliedPlayer.OccupyingForcesIn(l.Territory) > 0) || //Looks at occupying forces since v171
             (p is { HasAlly: true, Ally: Faction.Pink } && p.AlliedPlayer.OccupyingForcesIn(l.Territory) > 0) || //Looks at occupying forces since v171
-            NrOfOccupantsExcludingFaction(l, p.Faction) < 2;
+            NrOfOccupantsExcludingFaction(l, p.Faction) < 2);
     }
 
     internal bool EveryoneActedOrPassed => HasActedOrPassed.Count == Players.Count;
@@ -1084,6 +1094,8 @@ public partial class Game
 
         return
             isPubliclyKnown ||
+
+            MayPeekAtCardOnAuction(p) ||
 
             Occupies(p.Faction, World.Green) ||
             Occupies(p.Ally, World.Green) ||

@@ -1,0 +1,51 @@
+﻿@*
+ * Copyright (C) 2020-2025 Ronald Ossendrijver (admin@treachery.online)
+ * This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License
+ * as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. This
+ * program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details. You should have
+ * received a copy of the GNU General Public License along with this program. If not, see <http://www.gnu.org/licenses/>.
+*@
+@inherits GameEventComponent<FiefRulerPlaced>
+
+<GameEventComponentLayout IsUrgent="@IsUrgent" BackgroundStyle="@BackgroundStyle" HeaderStyle="@HeaderStyle" BodyStyle="@BodyStyle" CollapsedType="GetType()">
+
+    <Header>Place forces as Fief Ruler?</Header>
+    <Body>
+
+        <div class="ev-note">Up to @FiefRulerPlaced.MaximumForces(Game, Player) forces from your reserves go to the @Name(Game.Map.FiefRulerStronghold) for free.</div>
+
+        <div class="ui-mt-1">
+            @if (Player.ForcesInReserve > 0)
+            {
+                <SelectForcesComponent @bind-Value="_forces" Min="0" Max="@Math.Min(FiefRulerPlaced.MaximumForces(Game, Player), Player.ForcesInReserve)" Faction="Faction" Special="false" />
+            }
+            @if (FiefRulerPlaced.MaximumSpecialForces(Player) > 0)
+            {
+                <SelectForcesComponent @bind-Value="_specialForces" Min="0" Max="@Math.Min(FiefRulerPlaced.MaximumForces(Game, Player), FiefRulerPlaced.MaximumSpecialForces(Player))" Faction="Faction" Special="true" />
+            }
+        </div>
+
+        <ButtonRowComponent Confirm="Confirm" ConfirmText="Place forces" ConfirmError="@Validation" Pass="Pass" PassText="Pass" />
+
+    </Body>
+
+</GameEventComponentLayout>
+
+@code {
+
+    protected override bool IsUrgent => true;
+
+    private int _forces;
+    private int _specialForces;
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        _forces = Math.Min(FiefRulerPlaced.MaximumForces(Game, Player), Player.ForcesInReserve);
+    }
+
+    protected override FiefRulerPlaced ConfirmedResult => new(Game, Faction) { ForceAmount = _forces, SpecialForceAmount = _specialForces };
+
+    protected override FiefRulerPlaced PassedResult => new(Game, Faction) { Passed = true };
+}

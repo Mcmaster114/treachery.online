@@ -65,7 +65,7 @@ public class TreacheryCalled : GameEvent
 
     private static bool HasTraitor(Game g, Player p, IHero? h)
     {
-        return p.Traitors.Any(t => h != null && t.IsTraitor(h)) 
+        return (!g.IsProtectedByRuleOfLaw(h) && p.Traitors.Any(t => h != null && t.IsTraitor(h)))
                || (h != null && g.Applicable(Rule.CapturedLeadersAreTraitorsToOwnFaction) && h.Faction == p.Faction);
     }
 

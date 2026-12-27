@@ -53,11 +53,11 @@ public class PlayerSequence
             while (!MayGetTurn(FirstPlayer) || JuiceForcesLast(FirstPlayer)) FirstPlayer = PlayerAfter(FirstPlayer);
     }
 
-    private int NumberOfPlayersThatMayGetTurn => Players.Count(p => !_skipPlayersThatCantBidOnCards || p.HasRoomForCards);
+    private int NumberOfPlayersThatMayGetTurn => Players.Count(p => !_skipPlayersThatCantBidOnCards || p.MayBuyCards);
 
     private bool MayGetTurn(Player p)
     {
-        return !_skipPlayersThatCantBidOnCards || p.HasRoomForCards;
+        return !_skipPlayersThatCantBidOnCards || p.MayBuyCards;
     }
 
     private bool JuiceForcesLast(Player p)

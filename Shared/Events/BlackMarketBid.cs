@@ -108,9 +108,9 @@ public class BlackMarketBid : PassableGameEvent, IBid
 
     private void HandleBlackMarketSpecialBid()
     {
-        var isLastBid = Game.Version < 140 ? Game.Players.Count(p => p.HasRoomForCards) == Game.Bids.Count :
-            (Game.CurrentAuctionType == AuctionType.BlackMarketSilent && Game.Players.Count(p => p.HasRoomForCards) == Game.Bids.Count) ||
-            (Game.CurrentAuctionType == AuctionType.BlackMarketOnceAround && Initiator == Faction.White) || (GetPlayer(Faction.White)?.HasRoomForCards == false && Game.BidSequence!.HasPassedWhite);
+        var isLastBid = Game.Version < 140 ? Game.Players.Count(p => p.MayBuyCards) == Game.Bids.Count :
+            (Game.CurrentAuctionType == AuctionType.BlackMarketSilent && Game.Players.Count(p => p.MayBuyCards) == Game.Bids.Count) ||
+            (Game.CurrentAuctionType == AuctionType.BlackMarketOnceAround && Initiator == Faction.White) || (GetPlayer(Faction.White)?.MayBuyCards == false && Game.BidSequence!.HasPassedWhite);
 
         if (isLastBid)
         {
@@ -243,14 +243,14 @@ public class BlackMarketBid : PassableGameEvent, IBid
         return g.CurrentAuctionType switch
         {
             AuctionType.BlackMarketNormal or AuctionType.BlackMarketOnceAround => playersInSequence,
-            AuctionType.BlackMarketSilent => g.Players.Select(p => new SequenceElement { Player = p, HasTurn = p.HasRoomForCards && !g.Bids.ContainsKey(p.Faction) }),
+            AuctionType.BlackMarketSilent => g.Players.Select(p => new SequenceElement { Player = p, HasTurn = p.MayBuyCards && !g.Bids.ContainsKey(p.Faction) }),
             _ => Array.Empty<SequenceElement>()
         };
     }
 
     public static bool MayBePlayed(Game game, Player player)
     {
-        return (game.CurrentAuctionType == AuctionType.BlackMarketSilent && !game.Bids.ContainsKey(player.Faction) && player.HasRoomForCards) ||
+        return (game.CurrentAuctionType == AuctionType.BlackMarketSilent && !game.Bids.ContainsKey(player.Faction) && player.MayBuyCards) ||
                (game.CurrentAuctionType != AuctionType.BlackMarketSilent && player == game.BidSequence?.CurrentPlayer);
     }
 

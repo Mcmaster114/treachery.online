@@ -89,9 +89,12 @@ public class EstablishPlayers : GameEvent
         return null;
     }
 
+    /// <summary>There are 12 seats at the table (and turn order depends on that number), whatever the number of factions.</summary>
+    private const int MaximumNumberOfSeats = 12;
+
     public static int GetMaximumNumberOfPlayers()
     {
-        return AvailableFactions().Count();
+        return Math.Min(MaximumNumberOfSeats, AvailableFactions().Count());
     }
 
     public static int GetMaximumNumberOfTurns()
@@ -112,6 +115,8 @@ public class EstablishPlayers : GameEvent
             result.Add(Faction.Orange);
             result.Add(Faction.Blue);
         }
+
+        result.Add(Faction.Crimson);
 
         if (rules?.Contains(Rule.SE_Core) == true) return result;
 
@@ -271,7 +276,7 @@ public class EstablishPlayers : GameEvent
 
         CreateTerrorTokens();
         
-        Game.UnassignedAmbassadors = new Deck<Ambassador>(AvailableFactions().Where(f => f != Faction.Cyan).Select(Game.AmbassadorOf), Game.Random);
+        Game.UnassignedAmbassadors = new Deck<Ambassador>(AvailableFactions().Where(f => f is not (Faction.Cyan or Faction.Crimson)).Select(Game.AmbassadorOf), Game.Random);
 
         //Initial alliance settings
         
@@ -315,7 +320,7 @@ public class EstablishPlayers : GameEvent
 
     private void CreateNexusDeck()
     {
-        Game.NexusCardDeck = new Deck<Faction>(AvailableFactions(), Game.Random!);
+        Game.NexusCardDeck = new Deck<Faction>(AvailableFactions().Where(f => f != Faction.Crimson), Game.Random!);
         Game.NexusCardDeck.Shuffle();
     }
 
@@ -424,6 +429,7 @@ public class EstablishPlayers : GameEvent
                         Faction.White => new Player(Game, Faction.White),
                         Faction.Pink => new Player(Game, Faction.Pink),
                         Faction.Cyan => new Player(Game, Faction.Cyan),
+                        Faction.Crimson => new Player(Game, Faction.Crimson),
                         _ => new Player(Game, Faction.Black)
                     };
 

@@ -1,0 +1,47 @@
+﻿@*
+ * Copyright (C) 2020-2025 Ronald Ossendrijver (admin@treachery.online)
+ * This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License
+ * as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. This
+ * program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details. You should have
+ * received a copy of the GNU General Public License along with this program. If not, see <http://www.gnu.org/licenses/>.
+*@
+@inherits GameEventComponent<FiefRulerDecided>
+
+<GameEventComponentLayout IsUrgent="@IsUrgent" BackgroundStyle="@BackgroundStyle" HeaderStyle="@HeaderStyle" BodyStyle="@BodyStyle" CollapsedType="GetType()">
+
+    <Header>@(IsTie ? "Break the tie" : "Overrule the vote?")</Header>
+    <Body>
+
+        <div class="ev-note">
+            @string.Join(" · ", Game.FiefRulerNominees.Select(n => $"{Name(n)}: {Game.FiefRulerVotes.Values.Count(v => v == n)}")).
+            @(IsTie ? "Choose the Fief Ruler." : "House Vox can do this once per game.")
+        </div>
+
+        <SelectFromImageComponent @bind-Value="_nominee" Values="Game.FiefRulerNominees" Required="false" ImageWidth="56" />
+
+        <ButtonRowComponent Confirm="Confirm" ConfirmText="@ConfirmLabel" ConfirmError="@Validation" />
+
+    </Body>
+
+</GameEventComponentLayout>
+
+@code {
+
+    protected override bool IsUrgent => true;
+    protected override Faction IsFactionSpecific => Faction.Crimson;
+
+    private Faction _nominee;
+
+    private bool IsTie => Game.FiefRulerElect == Faction.None;
+
+    private string ConfirmLabel => _nominee == Faction.None ? "Choose" : IsTie || _nominee == Game.FiefRulerElect ? $"Choose {Name(_nominee)}" : $"Overrule: {Name(_nominee)}";
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        _nominee = Game.FiefRulerElect;
+    }
+
+    protected override FiefRulerDecided ConfirmedResult => new(Game, Faction) { Nominee = _nominee };
+}

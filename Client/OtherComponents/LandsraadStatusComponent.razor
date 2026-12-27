@@ -1,0 +1,96 @@
+﻿@*
+ * Copyright (C) 2020-2025 Ronald Ossendrijver (admin@treachery.online)
+ * This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License
+ * as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. This
+ * program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details. You should have
+ * received a copy of the GNU General Public License along with this program. If not, see <http://www.gnu.org/licenses/>.
+*@
+@inherits GameComponent
+
+@* Who is Speaker and Fief Ruler, and where the Influence cards are. Public information for every player. *@
+@if (Game.LandsraadIsPlaying && Game.CurrentPhase > Phase.CrimsonSettingUp)
+{
+    var isLandsraad = Faction == Faction.Crimson;
+
+    <GameEventComponentLayout Collapsed="CollapseState.CollapsedByDefault" CollapsedType="GetType()">
+        <Header>
+            <span class="landsraad-title"><FactionComponent Faction="Faction.Crimson" Diameter="20" /> @Name(Faction.Crimson)</span>
+        </Header>
+        <Body>
+            <div class="landsraad-roles">
+                @if (Game.Speaker is { } speaker)
+                {
+                    <span>Speaker <Image Shown="speaker" Game="Game" Width="34" Darkened="@(Game.ActiveSpeaker == null)" /></span>
+                }
+                <span>
+                    Fief Ruler
+                    @if (Game.FiefRuler == Faction.None)
+                    {
+                        <strong>none</strong>
+                    }
+                    else
+                    {
+                        <FactionComponent Faction="Game.FiefRuler" Diameter="30" />
+                    }
+                </span>
+                @if (Game.PactPartner != Faction.None && Game.GetPlayer(Faction.Crimson)?.Ally is { } ally)
+                {
+                    <span>
+                        Alliance
+                        <FactionComponent Faction="ally" Diameter="30" />
+                        <FactionComponent Faction="Game.PactPartner" Diameter="30" />
+                    </span>
+                }
+            </div>
+
+            @if (isLandsraad && Game.Speaker is { } mySpeaker)
+            {
+                <GreatHouseComponent House="mySpeaker" />
+            }
+
+            <div class="landsraad-cards">
+                @foreach (var influence in Game.Players.Where(p => p.Faction != Faction.Crimson).Select(p => p.Faction))
+                {
+                    <button type="button" class="landsraad-card @StateClass(influence) @(_shown == influence ? "is-selected" : "")" aria-pressed="@(_shown == influence ? "true" : "false")" @onclick="@(() => _shown = _shown == influence ? Faction.None : influence)">
+                        <img src="@Client.CurrentSkin.GetImageUrl(influence)" alt="@Name(influence)" />
+                        <span>@State(influence)</span>
+                    </button>
+                }
+            </div>
+
+            @if (_shown != Faction.None)
+            {
+                <div class="landsraad-effects">
+                    <p><strong>@Name(Faction.Crimson).</strong> @LandsraadCards.InfluenceOfLandsraad(_shown).ToString(Client.CurrentSkin)</p>
+                    <p><strong>@Name(_shown).</strong> @LandsraadCards.InfluenceOfRival(_shown).ToString(Client.CurrentSkin)</p>
+                </div>
+            }
+            else
+            {
+                <div class="ev-note">Tap an Influence card to read it.</div>
+            }
+        </Body>
+    </GameEventComponentLayout>
+}
+
+@code {
+
+    private Faction _shown;
+
+    private string State(Faction influence) =>
+        Game.InfluenceHeld.Contains(influence) ? "Ready" :
+        Game.InfluencePassed.Contains(influence) ? "Passed on" :
+        "Used";
+
+    private string StateClass(Faction influence) =>
+        Game.InfluenceHeld.Contains(influence) ? "is-held" :
+        Game.InfluencePassed.Contains(influence) ? "is-passed" :
+        "is-used";
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        if (Faction != Faction.Crimson && Faction != Faction.None) _shown = Faction;
+    }
+}

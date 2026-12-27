@@ -12,6 +12,11 @@ namespace Treachery.Shared;
 public static class LeaderManager
 {
     public const int FirstId = 1000;
+    public const int ThorvaldId = 1063;
+    public const int ColusId = 1064;
+    public const int VoxId = 1065;
+    public const int HagalId = 1066;
+    public const int MolayId = 1067;
     public static List<Leader> Leaders { get; private set; } = [];
     public static Messiah Messiah { get; } = new() { Id = FirstId, SkinId = 1098 };
     public static LeaderFetcher LeaderLookup { get; private set; } = new();
@@ -98,7 +103,13 @@ public static class LeaderManager
             new Leader(1059) { Value = 4, Faction = Faction.Cyan, HeroType = HeroType.Normal },
             new Leader(1060) { Value = 2, Faction = Faction.Cyan, HeroType = HeroType.Normal },
             new Leader(1061) { Value = 4, Faction = Faction.Cyan, HeroType = HeroType.Normal },
-            new Leader(1062) { Value = 1, Faction = Faction.Cyan, HeroType = HeroType.Normal }
+            new Leader(1062) { Value = 1, Faction = Faction.Cyan, HeroType = HeroType.Normal },
+
+            new Leader(ThorvaldId) { Value = 5, Faction = Faction.Crimson, HeroType = HeroType.Normal },
+            new Leader(ColusId) { Value = 4, Faction = Faction.Crimson, HeroType = HeroType.Normal },
+            new Leader(VoxId) { Value = 3, Faction = Faction.Crimson, HeroType = HeroType.Normal },
+            new Leader(HagalId) { Value = 2, Faction = Faction.Crimson, HeroType = HeroType.Normal },
+            new Leader(MolayId) { Value = 2, Faction = Faction.Crimson, HeroType = HeroType.Normal }
         ];
         Leaders.AddRange(
         [

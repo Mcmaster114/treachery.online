@@ -157,6 +157,12 @@
                 </CheckboxComponent>
                 break;
 
+            case Faction.Crimson:
+                <CheckboxComponent @bind-Value="_crimsonAllyMayUseInfluence" OnChanged=SetEdited>
+                    Allow them to use one of your Influence cards each turn (currently: <strong>@(Game.CrimsonSharesInfluence ? "yes" : "no")</strong>)
+                </CheckboxComponent>
+                break;
+
             case Faction.Pink:
                 <CheckboxComponent @bind-Value="_pinkAllyMayUseAmbassadors" OnChanged=SetEdited>
                     Allow them to activate and benefit from ambassadors (currently: <strong>@(Game.PinkSharesAmbassadors ? "yes" : "no")</strong>)
@@ -187,6 +193,7 @@
     internal bool _whiteAllyMayUseNoField;
     internal bool _cyanAllyMayKeepCards;
     internal bool _pinkAllyMayUseAmbassadors;
+    internal bool _crimsonAllyMayUseInfluence;
     internal int _spice;
     internal TreacheryCard? _karmaCard;
     internal bool _edited;
@@ -242,6 +249,10 @@
                     _cyanAllyMayKeepCards = Game.CyanAllowsKeepingCards;
                     break;
 
+                case Faction.Crimson:
+                    _crimsonAllyMayUseInfluence = Game.CrimsonSharesInfluence;
+                    break;
+
                 case Faction.Pink:
                     _pinkAllyMayUseAmbassadors = Game.PinkSharesAmbassadors;
                     break;
@@ -283,6 +294,7 @@
             GreyAllowsReplacingCards = _greyAllyMayReplace,
             CyanAllowsKeepingCards = _cyanAllyMayKeepCards,
             PinkSharesAmbassadors = _pinkAllyMayUseAmbassadors,
+            CrimsonSharesInfluence = _crimsonAllyMayUseInfluence,
             PermittedResources = _spice,
             PermittedKarmaCard = _karmaCard
         };

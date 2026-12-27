@@ -52,7 +52,8 @@ public partial class BasicBot(Game game, Player player, BotParameters param) : I
             Do(DetermineDealCancelled, ref action, events) ||
             Do(DetermineAcceptOrCancelPurpleRevival, ref action, events) ||
             Do(DetermineThoughtAnswered, ref action, events) ||
-            Do(DetermineThought, ref action, events)) return action;
+            Do(DetermineThought, ref action, events) ||
+            Do(DetermineInfluenceCancelled, ref action, events)) return action;
 
         return null;
     }
@@ -87,7 +88,17 @@ public partial class BasicBot(Game game, Player player, BotParameters param) : I
             Do(DeterminePlanetology, ref action, events) ||
             Do(DeterminePrescience, ref action, events) ||
             Do(DetermineCardGiven, ref action, events) ||
-            Do(DetermineKarmaShipmentPrevention, ref action, events)) return action;
+            Do(DetermineKarmaShipmentPrevention, ref action, events) ||
+
+            //Crimson
+            Do(DetermineSpeakerNamed, ref action, events) ||
+            Do(DetermineFiefRulerNominated, ref action, events) ||
+            Do(DetermineFiefRulerVoted, ref action, events) ||
+            Do(DetermineFiefRulerDecided, ref action, events) ||
+            Do(DetermineFiefRulerPlaced, ref action, events) ||
+            Do(DetermineEmergencySession, ref action, events) ||
+            Do(DetermineHousePlayed, ref action, events) ||
+            Do(DetermineInfluencePlayed, ref action, events)) return action;
 
         return null;
     }

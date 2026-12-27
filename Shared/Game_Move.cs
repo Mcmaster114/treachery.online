@@ -73,6 +73,7 @@ public partial class Game
     {
         if (evt.To == null) return;
         
+        PayToll(initiator, evt.To);
         LastShipmentOrMovement = evt;
         var wasOccupiedBeforeMove = IsOccupied(evt.To.Territory);
         var dist = DetermineMaximumMoveDistance(initiator, forceLocations.Values);
@@ -797,6 +798,7 @@ public partial class Game
         ReceiveShipsTechIncome();
         BrownHasExtraMove = false;
         CurrentBlueCunning = null;
+        EndLandsraadShipmentAndMoveEffects();
     }
 
     private void CheckIfCyanGainsVidal()
@@ -937,7 +939,7 @@ public partial class Game
 
     internal bool OccupiesArrakeenOrCarthag(Player p)
     {
-        return p.Occupies(Map.Arrakeen) || p.Occupies(Map.Carthag);
+        return p.Occupies(Map.Arrakeen) || p.Occupies(Map.Carthag) || p.Occupies(Map.FiefRulerStronghold);
     }
 
     internal static Ambassador AmbassadorOf(Faction faction)

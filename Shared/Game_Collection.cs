@@ -104,6 +104,8 @@ public partial class Game
                 CollectResourcesFromStronghold(Map.Cistern, player, 2);
             }
 
+        CollectLandsraadIncome();
+
         foreach (var homeworld in Map.Homeworlds.Where(hw => hw.ResourceAmount != 0))
         {
             var occupier = OccupierOf(homeworld.World);

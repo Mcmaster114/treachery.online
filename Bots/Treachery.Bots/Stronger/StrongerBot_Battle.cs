@@ -221,11 +221,12 @@ public partial class StrongerBot
         var heroes = HeroesForBattle(Game, opponent, true).Where(h => h is not TreacheryCard).OrderByDescending(h => h.Value).ToArray();
         var messiah = Battle.MessiahMayBeUsedInBattle(Game, opponent);
         var voice = Game.CurrentVoice is { Passed: false } v && (v.Initiator == Faction || v.Initiator == Ally) ? v : null;
-        var foreseen = MyPrescience is { } prescience && Game.CurrentBattle?.PlanOf(opponent) is { } plan ? (prescience.Aspect, Plan: plan) : default;
+        var seenPlan = Game.CurrentBattle?.PlanOf(opponent);
+        bool Sees(PrescienceAspect aspect) => seenPlan != null && (MyPrescience?.Aspect == aspect || MyInfluencePrescience?.Aspect == aspect);
 
         TreacheryCard? Play(IEnumerable<TreacheryCard> hand, bool asWeapon, TreacheryCard? other)
         {
-            var options = hand.Where(c => c != other && !c.IsMirrorWeapon && (asWeapon ? c.IsWeapon : c.IsDefense)).ToArray();
+            var options = hand.Where(c => c != other && !c.IsMirrorWeapon && (asWeapon ? c.IsWeapon : c.IsDefense && !Game.DefenseIsForbidden(opponent, c))).ToArray();
             if (voice != null)
             {
                 var voiced = options.Where(c => Voice.IsVoicedBy(Game, asWeapon, voice.Must, c.Type, voice.Type)).ToArray();
@@ -246,15 +247,15 @@ public partial class StrongerBot
             random.Shuffle(unknownCards);
             var hand = held.Concat(unknownCards.Take(numberOfUnknownCards)).ToArray();
 
-            var hero = foreseen.Aspect == PrescienceAspect.Leader ? foreseen.Plan?.Hero
+            var hero = Sees(PrescienceAspect.Leader) ? seenPlan?.Hero
                 : heroes.Length == 0 ? hand.FirstOrDefault(c => c.Type == TreacheryCardType.Mercenary)
                 : i % 2 == 0 ? heroes[0] : heroes[random.Next(heroes.Length)];
-            var weapon = foreseen.Aspect == PrescienceAspect.Weapon ? foreseen.Plan?.Weapon : hero == null ? null : Play(hand, true, null);
-            var defense = foreseen.Aspect == PrescienceAspect.Defense ? foreseen.Plan?.Defense : hero == null ? null : Play(hand, false, weapon);
+            var weapon = Sees(PrescienceAspect.Weapon) ? seenPlan?.Weapon : hero == null ? null : Play(hand, true, null);
+            var defense = Sees(PrescienceAspect.Defense) ? seenPlan?.Defense : hero == null ? null : Play(hand, false, weapon);
             if (weapon is { IsMirrorWeapon: true }) weapon = null;
-            if (weapon is { IsLaser: true } && defense is { IsShield: true } && foreseen.Aspect != PrescienceAspect.Defense) defense = null;
+            if (weapon is { IsLaser: true } && defense is { IsShield: true } && !Sees(PrescienceAspect.Defense)) defense = null;
 
-            var dialled = foreseen is { Aspect: PrescienceAspect.Dial, Plan: { } seen }
+            var dialled = Sees(PrescienceAspect.Dial) && seenPlan is { } seen
                 ? new Dialled(seen.Forces, seen.ForcesAtHalfStrength, seen.SpecialForces, seen.SpecialForcesAtHalfStrength)
                 : LikelyDial(opponent, territory, hero, random, (order[i] + random.NextSingle()) / NumberOfLikelyPlans);
 

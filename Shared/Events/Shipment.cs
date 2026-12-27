@@ -206,6 +206,8 @@ public class Shipment : PassableGameEvent, ILocationEvent
         var cost = DetermineCost(Game, p, this);
         if (cost > p.Resources + AllyContributionAmount) return Message.Express("You can't pay that much");
         if (cost < AllyContributionAmount) return Message.Express("Your ally is paying more than needed");
+        var toll = IsBackToReserves ? 0 : Game.TollFor(p, To);
+        if (toll > 0 && cost - AllyContributionAmount + toll > p.Resources) return Message.Express("You can't also pay ", Payment.Of(toll), " to ", Game.TollCollector);
         if (!ValidShipmentLocations(Game, p, IsBackToReserves || (IsSiteToSite && From is not Homeworld), UseWhiteSecretAlly).Contains(To)) 
             return Message.Express("Cannot ship there");
 
@@ -274,7 +276,7 @@ public class Shipment : PassableGameEvent, ILocationEvent
             .Locations(g.Applicable(Rule.Homeworlds))
             .Where(l => g.IsNotFull(p, l) && (Equals(l, g.Map.TheGreatFlat) || l.Id == g.Map.TheGreaterFlat.Id || Equals(l, g.Map.FuneralPlain) || l.Territory == g.Map.BightOfTheCliff || Equals(l, g.Map.SietchTabr) ||
                 l.Territory == g.Map.PlasticBasin || l.Territory == g.Map.RockOutcroppings || l.Territory == g.Map.BrokenLand || l.Territory == g.Map.Tsimpo || l.Territory == g.Map.HaggaBasin ||
-                l.Id == g.Map.PolarSink.Id || l.Territory == g.Map.WindPass || l.Territory == g.Map.WindPassNorth || l.Territory == g.Map.CielagoWest || l.Territory == g.Map.FalseWallWest || l.Territory == g.Map.HabbanyaErg ||
+                l.Id == g.Map.PolarSink.Id || g.YellowInfluenceAllowsRallyingIn(l) || l.Territory == g.Map.WindPass || l.Territory == g.Map.WindPassNorth || l.Territory == g.Map.CielagoWest || l.Territory == g.Map.FalseWallWest || l.Territory == g.Map.HabbanyaErg ||
                 (l is DiscoveredLocation { Visible: true } dsPastyMesa && dsPastyMesa.AttachedToLocation?.Territory == g.Map.PastyMesa) || (l is DiscoveredLocation { Visible: true } dsFalseWallWest && dsFalseWallWest.AttachedToLocation?.Territory == g.Map.FalseWallWest)))
             .ToList();
     }
@@ -303,11 +305,15 @@ public class Shipment : PassableGameEvent, ILocationEvent
         
         if (backToReserves) return (int)Math.Ceiling(0.5f * totalForces);
 
+        var perk = g.ShipmentPerkOf(p);
+        if (!siteToSite && perk == LandsraadShipmentPerk.CallToArms && totalForces <= Game.CallToArmsMaximum) return 0;
+        if (!siteToSite && perk == LandsraadShipmentPerk.ThreeForPriceOfOne && totalForces <= 3) totalForces = Math.Min(totalForces, 1);
+
         if ((g.Version < 154 || !siteToSite) && p.Is(Faction.Yellow) && YellowSpawnLocations(g, p).Contains(to) && (g.Version < 159 || !noFieldOrSecretAlly)) return 0;
 
         double costOfShipment = Math.Abs(totalForces) * (to.Territory.HasReducedShippingCost ? 1 : 2);
 
-        if (MayShipWithDiscount(g, p) || karamaShipment || siteToSite && g.HasShipmentPermission(p, ShipmentPermission.OrangeRate)) 
+        if (MayShipWithDiscount(g, p) || karamaShipment || perk == LandsraadShipmentPerk.HalfPrice || siteToSite && g.HasShipmentPermission(p, ShipmentPermission.OrangeRate)) 
             costOfShipment /= 2;
 
         return (int)Math.Ceiling(costOfShipment);
@@ -481,6 +487,7 @@ public class Shipment : PassableGameEvent, ILocationEvent
         {
             var ownerOfKarma = KarmaCard != null ? Game.OwnerOf(KarmaCard) : null;
             totalCost = PayForShipment();
+            if (!IsBackToReserves) Game.PayToll(Player, To);
 
             if (IsNoField && To != null)
             {
@@ -552,6 +559,8 @@ public class Shipment : PassableGameEvent, ILocationEvent
             Log(GetVerboseMessage(totalCost, receivedPaymentMessage, null));
             Game.DetermineNextShipmentAndMoveSubPhase();
         }
+
+        Game.FinishInfluencedShipment(Initiator);
     }
 
     private int PayForShipment()

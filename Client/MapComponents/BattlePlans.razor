@@ -15,6 +15,7 @@
 *@
 @{
     var actions = BattleWheelState.ActionTypes.Where(a => Client.Actions.Contains(a)).ToList();
+    if (BattleWheelState.ShowsInfluence(Game) && Client.Actions.Contains(typeof(InfluencePlayed))) actions.Insert(0, typeof(InfluencePlayed));
     var battle = Game.CurrentBattle;
     var inBattle = Game.CurrentMainPhase == MainPhase.Battle && battle != null;
     var cards = new List<WheelCard>();
@@ -37,7 +38,8 @@
 
             var maySee = plan != null && (plan.Initiator == Faction || (Game.GreenKarma && battle.OpponentOf(Faction.Green) == plan.Player));
             var partial = plan != null && ((Game.CurrentPrescience != null && battle.OpponentOf(Game.CurrentPrescience.Initiator) == plan.Player) ||
-                                           (Game.CurrentNexusPrescience != null && battle.OpponentOf(Game.CurrentNexusPrescience.Initiator) == plan.Player));
+                                           (Game.CurrentNexusPrescience != null && battle.OpponentOf(Game.CurrentNexusPrescience.Initiator) == plan.Player) ||
+                                           (Game.CurrentInfluencePrescience != null && battle.OpponentOf(Game.CurrentInfluencePrescience.Initiator) == plan.Player));
             var full = maySee || maySeeBoth;
             var presciencePreview = plan != null && !isOwn && !maySeeBoth &&
                                     (partial || (Game.GreenKarma && battle.OpponentOf(Faction.Green) == plan.Player));
@@ -140,7 +142,7 @@
     /// <summary>See <see cref="BattleWheelCard.Lines"/>.</summary>
     private static int LinesOf(Type action) => action.Name switch
     {
-        nameof(FaceDanced) => 5,
+        nameof(FaceDanced) or nameof(InfluencePlayed) => 5,
         nameof(Prescience) or nameof(Voice) => 3,
         _ => 1
     };

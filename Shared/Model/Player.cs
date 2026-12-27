@@ -410,6 +410,15 @@ public class Player(Game game, Faction faction = Faction.None) : ICloneable
         }
     }
 
+    /// <summary>Forces of the Bene Gesserit join their advisors as advisors, because both can't be in one territory.</summary>
+    public void ShipForcesOrAdvisors(Location to, int amount)
+    {
+        if (Is(Faction.Blue) && SpecialForcesIn(to.Territory) > 0)
+            ShipAdvisors(to, amount);
+        else
+            ShipForces(to, amount);
+    }
+
     public void ShipAdvisors(Location l, int amount)
     {
         AddForcesToReserves(-amount);
@@ -510,6 +519,7 @@ public class Player(Game game, Faction faction = Faction.None) : ICloneable
                 Faction.White => FactionForce.White,
                 Faction.Pink => FactionForce.Pink,
                 Faction.Cyan => FactionForce.Cyan,
+                Faction.Crimson => FactionForce.Crimson,
                 _ => FactionForce.None
             };
         }
@@ -593,6 +603,9 @@ public class Player(Game game, Faction faction = Faction.None) : ICloneable
         => Faction == Faction.White && SpecialForcesIn(territory) > 0;
 
     public bool HasRoomForCards => TreacheryCards.Count < MaximumNumberOfCards;
+
+    /// <summary>The Fief Ruler gets a free card and may not bid.</summary>
+    public bool MayBuyCards => HasRoomForCards && !Game.IsFiefRuler(Faction);
 
     public bool HandSizeExceeded => TreacheryCards.Count > MaximumNumberOfCards;
 

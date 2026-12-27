@@ -90,6 +90,7 @@ public class Move : PlacementEvent
         Game.CurrentFlightUsed = null;
         Game.CurrentFlightDiscoveryUsed = null;
         Game.CurrentPlanetology = null;
+        if (!Passed) Game.FinishInfluencedMove(Initiator);
     }
 
     public override Message GetMessage()

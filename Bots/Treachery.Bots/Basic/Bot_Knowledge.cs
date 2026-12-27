@@ -27,9 +27,9 @@ public partial class BasicBot
 
     protected virtual List<Player> Others => Game.Players.Where(p => p.Faction != Faction).ToList();
 
-    protected virtual List<Player> Opponents => Game.Players.Where(p => p.Faction != Faction && p.Faction != Ally).ToList();
+    protected virtual List<Player> Opponents => Game.Players.Where(p => !Game.IsOnSideOf(Player, p.Faction)).ToList();
 
-    protected virtual List<Player> MeAndMyAlly => Game.Players.Where(p => p.Faction == Faction || p.Faction == Ally).ToList();
+    protected virtual List<Player> MeAndMyAlly => Game.Players.Where(p => Game.IsOnSideOf(Player, p.Faction)).ToList();
 
     protected virtual bool WinWasPredictedByMeThisTurn(Faction opponentFaction)
     {
@@ -61,6 +61,8 @@ public partial class BasicBot
     }
 
     protected virtual Prescience? MyPrescience => Game.CurrentPhase != Phase.KaramaResponse && Game.CurrentPrescience != null && (Game.CurrentPrescience.Initiator == Faction || Game.CurrentPrescience.Initiator == Ally) ? Game.CurrentPrescience : null;
+
+    protected virtual InfluencePlayed? MyInfluencePrescience => Game.CurrentInfluencePrescience?.Initiator == Faction ? Game.CurrentInfluencePrescience : null;
 
     protected static ClairVoyanceQandA? MyClairvoyanceAboutEnemyDefenseInCurrentBattle(Game game, Player player) =>
         !game.Applicable(Rule.SE_CardTiming) && game is { LatestClairvoyance: not null, LatestClairvoyanceQnA: not null } &&

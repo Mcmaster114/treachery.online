@@ -73,7 +73,7 @@ public class DistransUsed : GameEvent
         var target = GetPlayer(Target);
         if (Card == null || target == null) throw new InvalidEventException();
 
-        var targetHadRoomForCards = target.HasRoomForCards;
+        var targetHadRoomForCards = target.MayBuyCards;
 
         Game.Discard(Player, TreacheryCardType.Distrans);
 
@@ -95,9 +95,9 @@ public class DistransUsed : GameEvent
 
     private void CheckIfBiddingForPlayerShouldBeSkipped(Player player, bool hadRoomForCards)
     {
-        if (Game.CurrentPhase == Phase.BlackMarketBidding && hadRoomForCards && !player.HasRoomForCards && BlackMarketBid.MayBePlayed(Game, player))
+        if (Game.CurrentPhase == Phase.BlackMarketBidding && hadRoomForCards && !player.MayBuyCards && BlackMarketBid.MayBePlayed(Game, player))
             new Bid(Game, player.Faction) { Passed = true }.Execute(false, false);
-        else if (Game.CurrentPhase == Phase.Bidding && hadRoomForCards && !player.HasRoomForCards && Bid.MayBePlayed(Game, player)) new Bid(Game, player.Faction) { Passed = true }.Execute(false, false);
+        else if (Game.CurrentPhase == Phase.Bidding && hadRoomForCards && !player.MayBuyCards && Bid.MayBePlayed(Game, player)) new Bid(Game, player.Faction) { Passed = true }.Execute(false, false);
     }
 
     public override Message GetMessage()

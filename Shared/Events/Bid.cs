@@ -117,7 +117,7 @@ public class Bid : PassableGameEvent, IBid
         return g.CurrentAuctionType switch
         {
             AuctionType.Normal or AuctionType.WhiteOnceAround => sequencePlayers,
-            AuctionType.WhiteSilent => g.Players.Select(p => new SequenceElement { Player = p, HasTurn = p.HasRoomForCards && !g.Bids.Keys.Contains(p.Faction) }),
+            AuctionType.WhiteSilent => g.Players.Select(p => new SequenceElement { Player = p, HasTurn = p.MayBuyCards && !g.Bids.Keys.Contains(p.Faction) }),
             _ => Array.Empty<SequenceElement>()
         };
     }
@@ -138,7 +138,7 @@ public class Bid : PassableGameEvent, IBid
     public static bool MayBePlayed(Game game, Player? player)
     {
         if (player == null) return false;
-        return (game.CurrentAuctionType == AuctionType.WhiteSilent && !game.Bids.ContainsKey(player.Faction) && player.HasRoomForCards) ||
+        return (game.CurrentAuctionType == AuctionType.WhiteSilent && !game.Bids.ContainsKey(player.Faction) && player.MayBuyCards) ||
                (game.CurrentAuctionType != AuctionType.WhiteSilent && player == game.BidSequence?.CurrentPlayer);
     }
 
@@ -277,10 +277,10 @@ public class Bid : PassableGameEvent, IBid
     public void HandleWhiteBid()
     {
         var bidSequenceHasPassedWhite = Game.BidSequence?.HasPassedWhite == true;
-        var whiteHasNoRoom = GetPlayer(Faction.White)?.HasRoomForCards == false;
+        var whiteHasNoRoom = GetPlayer(Faction.White)?.MayBuyCards == false;
 
-        var isLastBid = Game.Version < 140 ? Game.Players.Count(p => p.HasRoomForCards) == Game.Bids.Count :
-            (Game.CurrentAuctionType == AuctionType.WhiteSilent && Game.Players.Count(p => p.HasRoomForCards) == Game.Bids.Count) ||
+        var isLastBid = Game.Version < 140 ? Game.Players.Count(p => p.MayBuyCards) == Game.Bids.Count :
+            (Game.CurrentAuctionType == AuctionType.WhiteSilent && Game.Players.Count(p => p.MayBuyCards) == Game.Bids.Count) ||
             (Game.Version < 151 && ((Game.CurrentAuctionType == AuctionType.WhiteOnceAround && Initiator == Faction.White) || (whiteHasNoRoom && bidSequenceHasPassedWhite))) ||
             (Game is { Version: >= 151, CurrentAuctionType: AuctionType.WhiteOnceAround } && (Initiator == Faction.White || (whiteHasNoRoom && bidSequenceHasPassedWhite)));
 

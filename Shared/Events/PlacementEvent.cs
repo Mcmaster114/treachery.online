@@ -169,9 +169,9 @@ public abstract class PlacementEvent : PassableGameEvent, ILocationEvent, IPlace
                 : [.. result.Intersect(target)];
         }
 
-        return result.Where(l => !g.Applicable(Rule.SE_AllyMovement) ||
+        return result.Where(l => g.LandsraadAllowsEntering(p, l) && (!g.Applicable(Rule.SE_AllyMovement) ||
             !g.ContainsConflictingAlly(p, l) || g.AllyCanBecomeAdvisors(p, l) ||
-            (p.Is(Faction.Blue) && (forces.Values.All(b => b.AmountOfForces == 0) || p.AnyForcesIn(l.Territory) == 0)));
+            (p.Is(Faction.Blue) && (forces.Values.All(b => b.AmountOfForces == 0) || p.AnyForcesIn(l.Territory) == 0))));
     }
 
     private static IEnumerable<Location> ValidMoveToTargets(Game g, Player p, Location from, IEnumerable<Battalion> moved)

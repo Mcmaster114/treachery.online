@@ -247,6 +247,46 @@
             <DiscoveryRevealedComponent/>
             break;
 
+        case nameof(SpeakerNamed):
+            <SpeakerNamedComponent/>
+            break;
+
+        case nameof(FiefRulerNominated):
+            <FiefRulerNominatedComponent/>
+            break;
+
+        case nameof(FiefRulerVoted):
+            <FiefRulerVotedComponent/>
+            break;
+
+        case nameof(FiefRulerDecided):
+            <FiefRulerDecidedComponent/>
+            break;
+
+        case nameof(FiefRulerPlaced):
+            <FiefRulerPlacedComponent/>
+            break;
+
+        case nameof(InfluencePlayed) when BattleWheelState.ShowsInfluence(Game):
+            @* Handled on the battle wheels (BattlePlans) *@
+            break;
+
+        case nameof(InfluencePlayed):
+            <InfluencePlayedComponent/>
+            break;
+
+        case nameof(InfluenceCancelled):
+            <YesNoActionComponent GameEventType="InfluenceCancelled" Title=@Client.CurrentSkin.Format("{0}: cancel this? Once per game, and the card counts as unused.", Game.PendingInfluence?.GetMessage()) ConfirmLabel="Cancel it" PassLabel="Allow" Alert="true" ForFaction="Faction.Crimson"/>
+            break;
+
+        case nameof(HousePlayed):
+            <HousePlayedComponent/>
+            break;
+
+        case nameof(EmergencySession):
+            <SimpleActionComponent GameEventType="EmergencySession" Title=@Client.CurrentSkin.Format("Use {0} to call an Emergency Session? Use up to {1} Influence cards this turn, and none are passed on.", TreacheryCardType.Karma, Game.InfluenceCardsInEmergencySession) ConfirmLabel="Call it"/>
+            break;
+
         case nameof(CardGiven):
             <YesNoActionComponent GameEventType="CardGiven" Title=@Client.CurrentSkin.Format("Give your ally the {0} you just received?", Game.CardThatMustBeKeptOrGivenToAlly) Alert="true"/>
             break;
@@ -478,6 +518,8 @@
 {
     <PlayerReplacedComponent/>
 }
+
+<LandsraadStatusComponent/>
 
 @code {
 

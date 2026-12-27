@@ -40,8 +40,24 @@ public class AllianceOffered : GameEvent
 
     public static IEnumerable<Faction> ValidTargets(Game g, Player p)
     {
-        return g.Players.Where(other => p != other && !p.HaveForcesOnEachOthersHomeWorlds(other))
+        return g.Players.Where(other => p != other && !p.HaveForcesOnEachOthersHomeWorlds(other) && (!p.HasAlly || CanFormPact(g, p, other)))
             .Select(other => other.Faction);
+    }
+
+    /// <summary>Whether these two can add a third faction to the current alliance of the Landsraad.</summary>
+    private static bool CanFormPact(Game g, Player a, Player b)
+    {
+        var landsraad = g.GetPlayer(Faction.Crimson);
+        if (landsraad is not { HasAlly: true } || g.PactPartner != Faction.None) return false;
+        var third = a == landsraad ? b : b == landsraad ? a : null;
+        return third is { HasAlly: false } && !third.HaveForcesOnEachOthersHomeWorlds(landsraad.AlliedPlayer);
+    }
+
+    public static bool IsApplicable(Game g, Player p)
+    {
+        if (g.Players.Count <= 1 || g.PactPartner == p.Faction) return false;
+        if (p.HasAlly) return p.Is(Faction.Crimson) && g.PactPartner == Faction.None && ValidTargets(g, p).Any();
+        return !g.HasActedOrPassed.Contains(p.Faction);
     }
 
     #endregion Validation
@@ -53,7 +69,11 @@ public class AllianceOffered : GameEvent
         var matchingOffer = Game.CurrentAllianceOffers.FirstOrDefault(x => x.Initiator == Target && x.Target == Initiator);
         if (matchingOffer != null)
         {
-            Game.MakeAlliance(Initiator, Target);
+            var other = GetPlayer(Target)!;
+            if (CanFormPact(Game, Player, other))
+                Game.FormPact(Player.HasAlly ? Target : Initiator);
+            else
+                Game.MakeAlliance(Initiator, Target);
 
             while (Game.CurrentAllianceOffers.FirstOrDefault(x => x.By(Initiator) || x.Initiator == Target) is { } invalidOffer) 
                 Game.CurrentAllianceOffers.Remove(invalidOffer);

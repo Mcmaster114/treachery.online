@@ -33,6 +33,12 @@ public partial class Game
 
     internal void EnterStormPhase()
     {
+        if (LandsraadIsPlaying && Speaker == null)
+        {
+            Enter(Phase.CrimsonSettingUp);
+            return;
+        }
+
         CurrentTurn++;
         MainPhaseStart(MainPhase.Storm, CurrentTurn > 1);
         FactionsThatRevivedSpecialForcesThisTurn.Clear();

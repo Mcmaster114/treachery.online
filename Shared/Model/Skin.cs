@@ -251,6 +251,9 @@ public class Skin : IDescriber
             return new PointD(-4 * FORCETOKEN_RADIUS, -4 * FORCETOKEN_RADIUS);
         }
 
+        // The Fief Ruler stronghold takes the place where forces in the middle of its territory would be.
+        if (location.Id == Map.CielagoDepressionCenterId && map.FiefRulerStronghold != null) return new PointD(258, 471);
+
         if (LocationCenter_Point.TryGetValue(location.Id, out var center)) return center;
         if (DefaultSkin.Default.LocationCenter_Point.TryGetValue(location.Id, out var donorCenter)) return donorCenter;
         return PlanetCenter;
@@ -625,9 +628,20 @@ public class Skin : IDescriber
         return $"<div class='hero-popover' style='--hero-color:{color}'>" +
                $"<div class='hero-popover-main'><div class='hero-popover-disc'><img src='{GetImageUrl(h)}' alt=''/></div>" +
                $"<div class='hero-popover-info'><div class='hero-popover-name'>{Encode(Describe(h))}</div>{faction}{stats}{status}</div></div>" +
-               $"{skillPart}</div>";
+               $"{skillPart}{GetHousePart(h)}</div>";
     }
     
+    /// <summary>The Great House card of a leader of the Landsraad.</summary>
+    private string GetHousePart(IHero h)
+    {
+        if (h is not Leader { Faction: Faction.Crimson }) return "";
+
+        string Part((string Name, Message Description) part, string label) =>
+            $"<div class='hero-popover-skill-label'>{label} · <strong>{part.Name}</strong></div><div class='hero-popover-house'>{part.Description.ToString(this)}</div>";
+
+        return $"<div class='hero-popover-skill'>{Part(LandsraadCards.HouseAdvantage(h.Id), "As Speaker")}{Part(LandsraadCards.HouseEffect(h.Id), "Once per game")}</div>";
+    }
+
     public string GetPopup(StrongholdAdvantage adv)
         => GetImageHoverHtml(GetImageUrl(adv));
 
@@ -723,6 +737,7 @@ public class Skin : IDescriber
             FactionForce.White => Faction.White,
             FactionForce.Pink => Faction.Pink,
             FactionForce.Cyan => Faction.Cyan,
+            FactionForce.Crimson => Faction.Crimson,
             _ => Faction.None
         };
     }
@@ -809,6 +824,7 @@ public class Skin : IDescriber
             FactionAdvantage.WhiteAuction => Format("{0} auctioning a card from their card cache", Faction.White),
             FactionAdvantage.WhiteNofield => Format("{0} using a No-Field to ship", Faction.White),
             FactionAdvantage.WhiteBlackMarket => Format("{0} selling a card from their hand", Faction.White),
+            FactionAdvantage.CrimsonInfluence => Format("the next Influence card used by {0} or their ally", Faction.Crimson),
 
             _ => "Unknown"
         };
@@ -1328,6 +1344,7 @@ public class Skin : IDescriber
             Faction.White => Format(GetWhiteTemplate(g), parameters),
             Faction.Pink => Format(GetPinkTemplate(g), parameters),
             Faction.Cyan => Format(GetCyanTemplate(g), parameters),
+            Faction.Crimson => Format(GetCrimsonTemplate(g), parameters),
             _ => ""
         };
     }
@@ -1730,6 +1747,38 @@ public class Skin : IDescriber
                 <p>When your ally loses a battle that had a winner, they may keep one Treachery Card they played in the battle that they would have been able to keep had they won.</p>
                 <h5>Strategy</h5>
                 <p>You are handicapped by having to wait a few turns before you can get multiple Terror tokens onto the board, and you can only gain Duke Vidal by getting into battles in strongholds.  It’s to your advantage to prolong the game until you can maneuver into a situation where you can either utilize Enemy of My Enemy to gain a useful ally at a critical moment, or the other factions have been weakened enough by your Terror tokens that you can go for the win alone.</p>
+                </div>";
+    }
+
+    private string GetCrimsonTemplate(Game g)
+    {
+        string Houses() => string.Concat(LeaderManager.GetLeaders(Faction.Crimson).Select(l =>
+            $"<p><strong>{Describe(l).ToUpper()} ({l.Value})</strong> - <em>{LandsraadCards.HouseAdvantage(l.Id).Name}:</em> {LandsraadCards.HouseAdvantage(l.Id).Description.ToString(this)} " +
+            $"<em>{LandsraadCards.HouseEffect(l.Id).Name} (once per game):</em> {LandsraadCards.HouseEffect(l.Id).Description.ToString(this)}</p>"));
+
+        string Influence() => string.Concat(g.Players.Where(p => !p.Is(Faction.Crimson)).Select(p =>
+            $"<p><strong>{Describe(p.Faction).ToUpper()}</strong> - <em>You:</em> {LandsraadCards.InfluenceOfLandsraad(p.Faction).ToString(this)} <em>They:</em> {LandsraadCards.InfluenceOfRival(p.Faction).ToString(this)}</p>"));
+
+        return SheetHeader("6 forces in {26} and 14 in reserve (off-planet). Take the Influence card of every rival and choose one of your leaders as Speaker", 8, 2,
+                   "You have influence over every faction") +
+               Advantage("Influence",
+                   $"you may use up to {Game.InfluenceCardsPerTurn} Influence cards each turn. When you use a card, you get your effect and the card goes to the faction on it, who may use their own effect once. At the end of {{43}} all cards return to you, and you collect {Game.ResourcesPerUnusedInfluenceCard} {{16}} for every card you passed that was not used.") +
+               Advantage("Great Houses",
+                   "each of your leaders brings a Great House, but only the one of your Speaker is in effect, and only while that leader is alive. During {43} you may name a new Speaker; the Great House of the old one then leaves the game.") +
+               Advantage("Fief Ruler",
+                   "at the start of {45} on turns 1, 3, 5, 7 and 9 you nominate two factions. All others vote and you break ties. Until the next vote, the Fief Ruler receives a free treachery card each {45} but cannot bid, and may place 2 forces from reserves in the Fief Ruler Stronghold at the end of each Revival phase.") +
+               Advantage("Fief Ruler Stronghold",
+                   "it lies in the middle of Cielago Depression, is safe from storm and {15}, and counts for victory. Whoever controls it collects 2 {16} during Collection and may move 3 territories.") +
+               Advantage("Alliance of three",
+                   $"when you have an ally, a third faction may join the two of you at a Nexus. You then win together with {Game.StrongholdsNeededByAllianceOfThree} strongholds.") +
+               AdvancedHeader(g, Rule.AdvancedKarama) +
+               Advantage(g, Rule.AdvancedKarama, "Emergency Session",
+                   $"once per game, use {{19}} to use up to {Game.InfluenceCardsInEmergencySession} Influence cards this turn. They stay with you instead of going to your rivals.") +
+               $"<h5>Great Houses</h5>{Houses()}<h5>Influence cards</h5>{Influence()}" +
+               @"<h5>Alliance</h5>
+                <p>Once per turn your ally may use one of your Influence cards as if they were you. It counts toward your two cards.</p>
+                <h5>Strategy</h5>
+                <p>Every Influence card you use also helps a rival, so use the ones they can't or won't use and collect the {16}. Nominate factions that will be grateful, and keep your Speaker away from dangerous battles.</p>
                 </div>";
     }
 

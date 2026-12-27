@@ -15,7 +15,7 @@ public partial class BasicBot
     {
         LogInfo("DetermineBid()");
 
-        var otherPlayers = Game.Players.Where(p => p != Player && p.HasRoomForCards);
+        var otherPlayers = Game.Players.Where(p => p != Player && p.MayBuyCards);
         var biddingPlayers = otherPlayers.Where(p => p.TreacheryCards.Count() < p.MaximumNumberOfCards).ToArray();
         var maxBidOfOtherPlayer = !biddingPlayers.Any() ? 0 : biddingPlayers.Max(p => p.Resources);
 

@@ -633,7 +633,8 @@ public partial class Game
     private bool MayKeepCardsAfterLosingBattle(Player p)
     {
         return (p.Ally == Faction.Cyan && CyanAllowsKeepingCards) ||
-               (p.Nexus == Faction.Cyan && NexusPlayed.CanUseSecretAlly(this, p));
+               (p.Nexus == Faction.Cyan && NexusPlayed.CanUseSecretAlly(this, p)) ||
+               InfluenceAllowsKeepingCards(p);
     }
 
     private bool DialledResourcesAreRefunded(Player p)
@@ -1094,6 +1095,7 @@ public partial class Game
         
         // Get all living leaders from the opponent that haven't fought in another territory this turn
         Deck<Leader> availableLeaders = new(victim.Leaders.Where(l => l.HeroType != HeroType.Auditor 
+                                                                      && !IsProtectedByRuleOfLaw(l)
                                                                       && LeaderState[l].Alive 
                                                                       && CanJoinCurrentBattle(l)), Random!);
 

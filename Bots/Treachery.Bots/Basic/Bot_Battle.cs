@@ -275,7 +275,7 @@ public partial class BasicBot
         var currentBattle = Require(Game.CurrentBattle);
         var opponent = Require(currentBattle.OpponentOf(Player));
         
-        if (Prescience.MayUsePrescience(Game, Player) || MyPrescience != null && currentBattle.PlanOf(opponent) == null) return null;
+        if (Prescience.MayUsePrescience(Game, Player) || (MyPrescience != null || MyInfluencePrescience != null) && currentBattle.PlanOf(opponent) == null) return null;
         
         return DetermineBattlePlan(includeLeaderInFrontOfShield);
     }
@@ -577,7 +577,7 @@ public partial class BasicBot
         var spiceLeft = resourcesAvailable + strongholdBonus;
         var costPerForce = Battle.NormalForceCost(Game, Player);
         var costPerSpecialForce = Battle.SpecialForceCost(Game, Player);
-        var numberOfForcesWithCunningBonus = Game.CurrentRedCunning != null && Game.CurrentRedCunning.Initiator == Faction ? 5 : 0;
+        var numberOfForcesWithCunningBonus = (Game.CurrentRedCunning != null && Game.CurrentRedCunning.Initiator == Faction ? 5 : 0) + (Faction == Faction.Red && Game.RedInfluenceIsActive ? 3 : 0);
 
         LogInfo("DetermineValidForcesInBattle: {0} {1} {2} {3}", dialNeeded, spiceLeft, costPerSpecialForce, costPerForce);
 

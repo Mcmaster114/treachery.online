@@ -81,6 +81,8 @@ public partial class Game
         HasBattleWheel.Add(Players.OrderBy(p => p.Seat).First().Faction);
         HasBattleWheel.Add(Players.OrderBy(p => p.Seat).Last().Faction);
 
+        if (IsPlaying(Faction.Crimson)) SetUpLandsraad();
+
         foreach (var p in Players) p.AssignLeaders(this);
 
         var pink = GetPlayer(Faction.Pink);
@@ -293,6 +295,7 @@ public partial class Game
             case Faction.White:
             case Faction.Pink:
             case Faction.Cyan:
+            case Faction.Crimson:
                 p.InitializeHomeworld(normalForceWorld, 20, 0);
                 break;
         }
@@ -355,6 +358,11 @@ public partial class Game
 
             case Faction.Cyan:
                 p.Resources = 12;
+                break;
+
+            case Faction.Crimson:
+                p.Resources = 8;
+                p.AddForces(Map.PolarSink, 6, true);
                 break;
         }
     }

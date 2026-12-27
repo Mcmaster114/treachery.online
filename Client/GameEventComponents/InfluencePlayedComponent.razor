@@ -1,0 +1,182 @@
+﻿@*
+ * Copyright (C) 2020-2025 Ronald Ossendrijver (admin@treachery.online)
+ * This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License
+ * as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. This
+ * program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details. You should have
+ * received a copy of the GNU General Public License along with this program. If not, see <http://www.gnu.org/licenses/>.
+*@
+@inherits GameEventComponent<InfluencePlayed>
+
+@{
+    var influences = InfluencePlayed.ValidInfluences(Game, Player).ToList();
+    if (!influences.Contains(_influence)) Choose(influences.Count == 1 ? influences[0] : Faction.None);
+}
+
+<GameEventComponentLayout IsUrgent="@IsUrgent" BackgroundStyle="@BackgroundStyle" HeaderStyle="@HeaderStyle" BodyStyle="@BodyStyle" CollapsedType="GetType()">
+
+    <Header>@(IsRival ? "Use your Influence card?" : "Use an Influence card?")</Header>
+    <Body>
+
+        @if (influences.Any(f => f != Faction))
+        {
+            <div class="ev-note">
+                @(Game.InfluenceUsesLeft == 1 ? "1 more" : $"{Game.InfluenceUsesLeft} more") this turn.
+                @if (!Game.EmergencySessionIsActive)
+                {
+                    <span>The card then goes to its own faction.</span>
+                }
+            </div>
+        }
+
+        @if (influences.Count > 1)
+        {
+            <SelectFromImageComponent T="Faction" Value="_influence" ValueChanged="Choose" Values="influences" Required="false" ImageWidth="40" />
+        }
+
+        @if (_influence == Faction.None)
+        {
+            <div class="ev-note">Tap a card to see what it does.</div>
+        }
+        else
+        {
+            <div class="landsraad-effects">
+                <p><strong>@Name(_influence).</strong> @((IsRival ? LandsraadCards.InfluenceOfRival(_influence) : LandsraadCards.InfluenceOfLandsraad(_influence)).ToString(Client.CurrentSkin))</p>
+            </div>
+
+            @if (IsRival)
+            {
+                @switch (_influence)
+                {
+                    case Faction.Green:
+                        <RadioComponent @bind-Value="_aspect" Values="InfluencePlayed.ValidAspects(Game)" />
+                        break;
+
+                    case Faction.Blue:
+                        <SelectForcesComponent @bind-Value="_forces" Min="1" Max="@InfluencePlayed.MaximumForcesToPlace(Player, InfluencePlayed.MaximumForcesOfBlue)" Faction="Faction" />
+                        break;
+
+                    case Faction.Brown:
+                        <SelectFromImageComponent Game="Game" @bind-Value="_card" Values="Player.TreacheryCards" Required="false" ImageWidth="64" />
+                        break;
+
+                    case Faction.Orange:
+                        <SelectComponent ButtonHint="ClickHintButton.Lmb" @bind-Value="_to" Values="InfluencePlayed.ValidShipmentLocations(Game, Player).OrderByDescending(l => l.IsStronghold).ThenBy(Name)">
+                            <Label>To</Label>
+                        </SelectComponent>
+                        <div class="ui-mt-1">
+                            <SelectForcesComponent @bind-Value="_forces" Min="1" Max="@InfluencePlayed.MaximumForcesToPlace(Player, InfluencePlayed.MaximumForcesOfOrange)" Faction="Faction" />
+                        </div>
+                        @if (_to != null)
+                        {
+                            <div>Cost: <ResourcesComponent Size="20" Value="@(InfluencePlayed.CostOfShipment(_forces, _to) + Game.TollFor(Player, _to))" /></div>
+                        }
+                        break;
+
+                    case Faction.Grey:
+                        <SelectComponent ButtonHint="ClickHintButton.Lmb" @bind-Value="_to" Values="InfluencePlayed.ValidHmsLocations(Game).OrderBy(Name)">
+                            <Label>To</Label>
+                        </SelectComponent>
+                        break;
+                }
+            }
+            else
+            {
+                @switch (_influence)
+                {
+                    case Faction.Red:
+                        <div>You get back <ResourcesComponent Size="20" Value="@Game.RefundForLastPurchase(Player)" /></div>
+                        break;
+
+                    case Faction.Blue:
+                        <RadioComponent @bind-Value="_forbidPoison" Values="@([false, true])" ValueLabels="@(["Forbid projectile defenses", "Forbid poison defenses"])" />
+                        break;
+
+                    case Faction.Pink:
+                        <SelectComponent ButtonHint="ClickHintButton.Lmb" @bind-Value="_to" Values="InfluencePlayed.ValidTollLocations(Game, Player).OrderBy(Name)">
+                            <Label>Stronghold</Label>
+                        </SelectComponent>
+                        break;
+
+                    case Faction.Purple:
+                        @if (Game.KilledHeroes(Player).Any())
+                        {
+                            <SelectFromImageComponent Game="Game" @bind-Value="_hero" Values="Game.KilledHeroes(Player)" Required="false" ImageWidth="52" />
+                        }
+                        @if (_hero == null && InfluencePlayed.MaximumForcesToRevive(Player) > 0)
+                        {
+                            <SelectForcesComponent @bind-Value="_forces" Min="1" Max="@InfluencePlayed.MaximumForcesToRevive(Player)" Faction="Faction" />
+                        }
+                        break;
+                }
+            }
+        }
+
+        <ButtonRowComponent Confirm="Confirm" ConfirmText="Use card" ConfirmError="@Validation" />
+
+    </Body>
+
+</GameEventComponentLayout>
+
+@code {
+
+    private Faction _influence;
+    private Location? _to;
+    private int _forces;
+    private bool _forbidPoison;
+    private PrescienceAspect _aspect;
+    private TreacheryCard? _card;
+    private IHero? _hero;
+
+    private bool IsRival => _influence == Faction;
+
+    private void Choose(Faction influence)
+    {
+        _influence = influence;
+        _to = null;
+        _card = null;
+        _hero = null;
+        _forces = (influence, IsRival) switch
+        {
+            (Faction.Orange, true) => InfluencePlayed.MaximumForcesToPlace(Player, InfluencePlayed.MaximumForcesOfOrange),
+            (Faction.Blue, true) => InfluencePlayed.MaximumForcesToPlace(Player, InfluencePlayed.MaximumForcesOfBlue),
+            (Faction.Purple, false) => InfluencePlayed.MaximumForcesToRevive(Player),
+            _ => 0
+        };
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            Client.OnLocationSelected += HandleLocationSelected;
+        }
+    }
+
+    public override void Dispose()
+    {
+        base.Dispose();
+        Client.OnLocationSelected -= HandleLocationSelected;
+    }
+
+    private void HandleLocationSelected(object? sender, Location l)
+    {
+        switch (_influence)
+        {
+            case Faction.Orange when IsRival: SetIfValid(ref _to, InfluencePlayed.ValidShipmentLocations(Game, Player), l); break;
+            case Faction.Grey when IsRival: SetIfValid(ref _to, InfluencePlayed.ValidHmsLocations(Game), l); break;
+            case Faction.Pink when !IsRival: SetIfValid(ref _to, InfluencePlayed.ValidTollLocations(Game, Player), Game.Map.Strongholds.FirstOrDefault(s => s.Territory == l.Territory)); break;
+        }
+    }
+
+    protected override InfluencePlayed ConfirmedResult => new(Game, Faction)
+    {
+        Influence = _influence,
+        To = _to,
+        ForceAmount = _hero == null ? _forces : 0,
+        ForbidPoisonDefense = _forbidPoison,
+        Aspect = _aspect,
+        Card = _card,
+        Hero = _hero
+    };
+}

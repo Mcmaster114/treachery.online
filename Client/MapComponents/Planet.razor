@@ -42,6 +42,17 @@
         <path d="@Client.CurrentSkin.GetTerritoryBorder(Game.Map.ShieldWall)" fill="#FF6F34" fill-opacity="0.6" stroke="transparent"/>
     }
 
+    <!-- Fief Ruler stronghold, which is only there when the Landsraad is playing -->
+    @if (Game.Map.FiefRulerStronghold is { } fief)
+    {
+        var center = Client.CurrentSkin.GetCenter(fief, Game.Map);
+        <g>
+            <path d="@Client.CurrentSkin.GetTerritoryBorder(fief.Territory)" fill="#f27f34" stroke="#1a0b00" stroke-width="2" stroke-linejoin="round"/>
+            <image href="@Client.CurrentSkin.GetImageUrl(Faction.Crimson)" x="@Round(center.X - 8)" y="@Round(center.Y - 7)" width="16" height="16" opacity="0.85"/>
+            <text x="@Round(center.X)" y="@Round(center.Y - 9)" text-anchor="middle" font-family="Georgia, serif" font-size="5.2" font-weight="bold" fill="#1a0b00">Fief Ruler</text>
+        </g>
+    }
+
     <!-- Highlighted Territories -->
     @foreach (var territory in (Client.Status?.HighlightedTerritories ?? []).Where(t => t != Game.Map.HiddenMobileStronghold.Territory && !t.IsHomeworld)) {
 

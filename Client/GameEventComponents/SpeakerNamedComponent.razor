@@ -1,0 +1,50 @@
+﻿@*
+ * Copyright (C) 2020-2025 Ronald Ossendrijver (admin@treachery.online)
+ * This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License
+ * as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. This
+ * program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details. You should have
+ * received a copy of the GNU General Public License along with this program. If not, see <http://www.gnu.org/licenses/>.
+*@
+@inherits GameEventComponent<SpeakerNamed>
+
+<GameEventComponentLayout IsUrgent="@IsUrgent" BackgroundStyle="@BackgroundStyle" HeaderStyle="@HeaderStyle" BodyStyle="@BodyStyle" CollapsedType="GetType()">
+
+    <Header>@(MayPass ? "Name a new Speaker?" : "Choose your Speaker")</Header>
+    <Body>
+
+        @if (MayPass && Game.Speaker != null)
+        {
+            <div class="ev-note">The Great House of @Name(Game.Speaker) then leaves the game.</div>
+        }
+        else if (!MayPass)
+        {
+            <div class="ev-note">Your Speaker's Great House works for you as long as they are alive.</div>
+        }
+
+        <SelectFromImageComponent Game="Game" @bind-Value="_speaker" Values="SpeakerNamed.ValidSpeakers(Game, Player)" ImageWidth="52" />
+
+        @if (_speaker != null)
+        {
+            <GreatHouseComponent House="_speaker" />
+        }
+
+        <ButtonRowComponent Confirm="Confirm" ConfirmText="@(_speaker != null ? $"Name {Name(_speaker)}" : "Confirm")" ConfirmError="@Validation" Pass="@(MayPass ? EventCallback.Factory.Create(this, Pass) : default)" PassText="Keep Speaker" />
+
+    </Body>
+
+</GameEventComponentLayout>
+
+@code {
+
+    protected override bool IsUrgent => !MayPass;
+    protected override Faction IsFactionSpecific => Faction.Crimson;
+
+    private Leader? _speaker;
+
+    private bool MayPass => Game.CurrentPhase != Phase.CrimsonSettingUp;
+
+    protected override SpeakerNamed ConfirmedResult => new(Game, Faction) { Speaker = _speaker };
+
+    protected override SpeakerNamed PassedResult => new(Game, Faction) { Passed = true };
+}

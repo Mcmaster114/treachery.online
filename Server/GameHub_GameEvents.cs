@@ -134,6 +134,15 @@ public partial class GameHub
     public async Task<VoidResult> RequestDealOffered(string userToken, string gameId, DealOffered e) => await ProcessGameEvent(userToken, gameId, e);
     public async Task<VoidResult> RequestDealAccepted(string userToken, string gameId, DealAccepted e) => await ProcessGameEvent(userToken, gameId, e);
     public async Task<VoidResult> RequestDiscoveryEntered(string userToken, string gameId, DiscoveryEntered e) => await ProcessGameEvent(userToken, gameId, e);
+    public async Task<VoidResult> RequestSpeakerNamed(string userToken, string gameId, SpeakerNamed e) => await ProcessGameEvent(userToken, gameId, e);
+    public async Task<VoidResult> RequestFiefRulerNominated(string userToken, string gameId, FiefRulerNominated e) => await ProcessGameEvent(userToken, gameId, e);
+    public async Task<VoidResult> RequestFiefRulerVoted(string userToken, string gameId, FiefRulerVoted e) => await ProcessGameEvent(userToken, gameId, e);
+    public async Task<VoidResult> RequestFiefRulerDecided(string userToken, string gameId, FiefRulerDecided e) => await ProcessGameEvent(userToken, gameId, e);
+    public async Task<VoidResult> RequestFiefRulerPlaced(string userToken, string gameId, FiefRulerPlaced e) => await ProcessGameEvent(userToken, gameId, e);
+    public async Task<VoidResult> RequestInfluencePlayed(string userToken, string gameId, InfluencePlayed e) => await ProcessGameEvent(userToken, gameId, e);
+    public async Task<VoidResult> RequestInfluenceCancelled(string userToken, string gameId, InfluenceCancelled e) => await ProcessGameEvent(userToken, gameId, e);
+    public async Task<VoidResult> RequestHousePlayed(string userToken, string gameId, HousePlayed e) => await ProcessGameEvent(userToken, gameId, e);
+    public async Task<VoidResult> RequestEmergencySession(string userToken, string gameId, EmergencySession e) => await ProcessGameEvent(userToken, gameId, e);
     public async Task<VoidResult> RequestStormDialled(string userToken, string gameId, StormDialled e) => await ProcessGameEvent(userToken, gameId, e);
     public async Task<VoidResult> RequestHideSecrets(string userToken, string gameId, HideSecrets e) => await ProcessGameEvent(userToken, gameId, e);
     public async Task<VoidResult> RequestPlayerReplaced(string userToken, string gameId, PlayerReplaced e) => await ProcessGameEvent(userToken, gameId, e);

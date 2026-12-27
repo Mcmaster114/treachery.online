@@ -35,7 +35,8 @@ public enum Faction
     Brown = 90,
     White = 100,
     Pink = 110,
-    Cyan = 120
+    Cyan = 120,
+    Crimson = 130
 }
 
 public static class EnumerationExtensions
@@ -55,6 +56,7 @@ public static class EnumerationExtensions
         Faction.White => Nexus.White,
         Faction.Pink => Nexus.Pink,
         Faction.Cyan => Nexus.Cyan,
+        Faction.Crimson => Nexus.None,
         _ => throw new ArgumentOutOfRangeException(nameof(faction), faction, null)
     };
     
@@ -182,6 +184,7 @@ public enum Phase
     GuildSettingUp = 92000,
     BlueAccompaniesSetup = 92100,
     BlueIntrudedBySetup = 92200,
+    CrimsonSettingUp = 92500,
     BeginningOfStorm = 93000,
     BeforeStormCard = 94000,
 
@@ -223,6 +226,9 @@ public enum Phase
     CharityReport = 195100,
 
     BeginningOfBidding = 195300,
+    FiefRulerNomination = 195350,
+    FiefRulerVote = 195360,
+    FiefRulerDecision = 195370,
     BlackMarketAnnouncement = 195500,
     BlackMarketBidding = 195600,
     WhiteAnnouncingAuction = 195700,
@@ -243,6 +249,7 @@ public enum Phase
     BlueIntrudedByRevival = 211000,
     TerrorTriggeredByRevival = 211100,
     AmbassadorTriggeredByRevival = 211110,
+    FiefRulerPlacement = 212000,
     ResurrectionReport = 215000,
 
     BeginningOfShipAndMove = 219000,
@@ -335,7 +342,8 @@ public enum Phase
     DiscardingTraitor = 700000,
     HarkonnenRedrawingTraitors = 710000,
     VendettaReturningCards = 720000,
-    KaramaResponse = 730000
+    KaramaResponse = 730000,
+    InfluenceResponse = 740000
 }
 
 public enum Milestone
@@ -388,7 +396,9 @@ public enum Milestone
     DiscoveryRevealed = 3800,
     Assassination = 3900,
     Bureaucracy = 4000,
-    Audited = 4100
+    Audited = 4100,
+    InfluencePlayed = 4200,
+    FiefRulerChosen = 4300
 }
 
 public enum FactionAdvantage
@@ -465,7 +475,9 @@ public enum FactionAdvantage
 
     CyanPlantingTerror = 170,
     CyanGainingVidal = 171,
-    CyanEnemyOfEnemy = 172
+    CyanEnemyOfEnemy = 172,
+
+    CrimsonInfluence = 180
 }
 
 public enum FactionForce
@@ -482,7 +494,8 @@ public enum FactionForce
     Brown = 90,
     White = 100,
     Pink = 110,
-    Cyan = 120
+    Cyan = 120,
+    Crimson = 130
 }
 
 public enum FactionSpecialForce
@@ -877,7 +890,8 @@ public enum World
     Brown = 90,
     White = 100,
     Pink = 110,
-    Cyan = 120
+    Cyan = 120,
+    Crimson = 130
 }
 
 

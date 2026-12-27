@@ -96,8 +96,26 @@ public partial class Game
             return;
         }
 
+        if (CurrentPhase == Phase.InfluenceResponse)
+        {
+            if (faction == Faction.Crimson) result.Add(typeof(InfluenceCancelled));
+            return;
+        }
+
         switch (CurrentPhase)
         {
+            case Phase.FiefRulerNomination:
+                if (faction == Faction.Crimson) result.Add(typeof(FiefRulerNominated));
+                break;
+            case Phase.FiefRulerVote:
+                if (FiefRulerVoted.IsApplicable(this, player)) result.Add(typeof(FiefRulerVoted));
+                break;
+            case Phase.FiefRulerDecision:
+                if (faction == Faction.Crimson) result.Add(typeof(FiefRulerDecided));
+                break;
+            case Phase.FiefRulerPlacement:
+                if (IsFiefRuler(faction)) result.Add(typeof(FiefRulerPlaced));
+                break;
             case Phase.Discarding:
                 if (FactionsThatMustDiscard.Contains(faction)) result.Add(typeof(Discarded));
                 break;
@@ -208,11 +226,8 @@ public partial class Game
                 break;
             case Phase.AllianceA:
             case Phase.AllianceB:
-                if (!HasActedOrPassed.Contains(faction))
-                {
-                    if (player.Ally == Faction.None && Players.Count > 1) result.Add(typeof(AllianceOffered));
-                    if (player.Ally != Faction.None) result.Add(typeof(AllianceBroken));
-                }
+                if (AllianceOffered.IsApplicable(this, player)) result.Add(typeof(AllianceOffered));
+                if (!HasActedOrPassed.Contains(faction) && (player.HasAlly || PactPartner == faction)) result.Add(typeof(AllianceBroken));
                 break;
             case Phase.NexusCards:
                 if (NexusCardDrawn.Applicable(this, player)) result.Add(typeof(NexusCardDrawn));
@@ -535,6 +550,14 @@ public partial class Game
         }
         
         if (CurrentPhase > Phase.TradingFactions) result.Add(typeof(AutomationConfigured));
+
+        if (LandsraadIsPlaying)
+        {
+            if (SpeakerNamed.IsApplicable(this, player)) result.Add(typeof(SpeakerNamed));
+            if (InfluencePlayed.IsApplicable(this, player)) result.Add(typeof(InfluencePlayed));
+            if (HousePlayed.IsApplicable(this, player)) result.Add(typeof(HousePlayed));
+            if (EmergencySession.CanBePlayed(this, player)) result.Add(typeof(EmergencySession));
+        }
 
         if (CurrentMainPhase > MainPhase.Setup && faction == Faction.Brown && player.HasLowThreshold() && !IsOccupied(World.Brown) && ResourcesAudited.ValidFactions(this, player).Any()) result.Add(typeof(ResourcesAudited));
 

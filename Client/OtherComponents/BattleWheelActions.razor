@@ -20,6 +20,7 @@
                     : Client.CurrentSkin.Format("Should {0} fight the battle in {1}?", Faction.Pink, Game.BattleAboutToStart?.Territory);
                 <YesNoActionComponent GameEventType="BattleClaimed" Title=@titleBattleClaimed Alert="true" />
                 break;
+            case nameof(InfluencePlayed): <InfluencePlayedComponent /> break;
             case nameof(Voice): <VoiceComponent /> break;
             case nameof(SwitchedSkilledLeader):
                 var skilledLeader = SwitchedSkilledLeader.SwitchableLeader(Game, Player!);

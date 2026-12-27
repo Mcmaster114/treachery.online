@@ -22,7 +22,7 @@
     var forceX = X + Client.CurrentSkin.BattleWheelForcesX;
     var forceY = Y + Client.CurrentSkin.BattleWheelForcesY;
 
-    if (ShowEntirePlan || Game.CurrentPrescience is { Aspect: PrescienceAspect.Dial } || Game.CurrentNexusPrescience is { GreenPrescienceAspect: PrescienceAspect.Dial })
+    if (ShowEntirePlan || Game.CurrentPrescience is { Aspect: PrescienceAspect.Dial } || Game.CurrentNexusPrescience is { GreenPrescienceAspect: PrescienceAspect.Dial } || Game.CurrentInfluencePrescience is { Aspect: PrescienceAspect.Dial })
     {
         var dial = Support.RoundWithHalves(Plan.Dial(Game, IsAggressor ? Game.CurrentBattle.Defender : Game.CurrentBattle.Aggressor));
 
@@ -120,7 +120,7 @@
         }
     }
 
-    if (ShowEntirePlan || Game.CurrentPrescience is { Aspect: PrescienceAspect.Leader } || Game.CurrentNexusPrescience is { GreenPrescienceAspect: PrescienceAspect.Leader })
+    if (ShowEntirePlan || Game.CurrentPrescience is { Aspect: PrescienceAspect.Leader } || Game.CurrentNexusPrescience is { GreenPrescienceAspect: PrescienceAspect.Leader } || Game.CurrentInfluencePrescience is { Aspect: PrescienceAspect.Leader })
     {
         if (Plan.Hero == null)
         {
@@ -250,7 +250,7 @@
         }
     }
 
-    if (ShowEntirePlan || Game.CurrentPrescience is { Aspect: PrescienceAspect.Defense } || Game.CurrentNexusPrescience is { GreenPrescienceAspect: PrescienceAspect.Defense })
+    if (ShowEntirePlan || Game.CurrentPrescience is { Aspect: PrescienceAspect.Defense } || Game.CurrentNexusPrescience is { GreenPrescienceAspect: PrescienceAspect.Defense } || Game.CurrentInfluencePrescience is { Aspect: PrescienceAspect.Defense })
     {
         var isUsingPortableAntidote = Battle.IsUsingPortableAntidote(Game, Plan.Initiator) && Plan.Player.Card(TreacheryCardType.PortableAntidote) != null;
         if ((Plan.Defense != null && (ShowEntirePlan || Plan.Defense.IsDefense)) || isUsingPortableAntidote)
@@ -273,7 +273,7 @@
         }
     }
 
-    if (ShowEntirePlan || Game.CurrentPrescience is { Aspect: PrescienceAspect.Weapon } || Game.CurrentNexusPrescience is { GreenPrescienceAspect: PrescienceAspect.Weapon })
+    if (ShowEntirePlan || Game.CurrentPrescience is { Aspect: PrescienceAspect.Weapon } || Game.CurrentNexusPrescience is { GreenPrescienceAspect: PrescienceAspect.Weapon } || Game.CurrentInfluencePrescience is { Aspect: PrescienceAspect.Weapon })
     {
         if (Plan.Weapon != null && (ShowEntirePlan || Plan.Weapon.IsWeapon))
         {

@@ -17,7 +17,7 @@
         {
             var y = position.Y + Client.CurrentSkin.PlayerTokenRadius;
             var bidText = BidText(Game, p);
-            var bidColor = !p.HasRoomForCards ? "rgb(200,200,200)"
+            var bidColor = !p.HasRoomForCards || Game.IsFiefRuler(p.Faction) ? "rgb(200,200,200)"
                 : Game.Bids.TryGetValue(p.Faction, out var bid) ? bid.Passed ? "rgb(255,200,200)" : "rgb(200,255,200)"
                 : "white";
 
@@ -38,6 +38,7 @@
     public static string BidText(Game game, Player player)
     {
         if (game.CurrentPhase is not (Phase.Bidding or Phase.BlackMarketBidding)) return "";
+        if (game.IsFiefRuler(player.Faction)) return "RULER";
         if (!player.HasRoomForCards) return "FULL";
         if (!game.Bids.TryGetValue(player.Faction, out var bid)) return "";
 

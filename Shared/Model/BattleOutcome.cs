@@ -51,6 +51,9 @@ public class BattleOutcome
     public int AggUndialedForces;
     public int DefUndialedForces;
 
+    public int AggDefianceContribution;
+    public int DefDefianceContribution;
+
     public float AggTotal;
     public float DefTotal;
 

@@ -124,6 +124,7 @@ public partial class Game
     internal void ContinueContemplatePhase()
     {
         CheckNormalWin();
+        ShareVictoryWithPact();
         CheckBluePrediction();
         CheckFinalTurnWin();
 
@@ -138,6 +139,7 @@ public partial class Game
         }
         else
         {
+            ReturnInfluenceCards();
             Enter(IsPlaying(Faction.Purple) && (Version < 113 || !Prevented(FactionAdvantage.PurpleReplacingFaceDancer)), Phase.ReplacingFaceDancer, Phase.TurnConcluded);
         }
 
@@ -208,12 +210,17 @@ public partial class Game
         if (CurrentTurn != MaximumTurns) 
             return;
         
-        if (Winners.Count == 0) CheckSpecialWinConditions();
+        if (Winners.Count == 0)
+        {
+            CheckSpecialWinConditions();
+            ShareVictoryWithPact();
+        }
 
         if (Winners.Count != 0) 
             return;
         
         CheckOtherWinConditions();
+        ShareVictoryWithPact();
         CheckBluePrediction();
     }
 
@@ -277,12 +284,15 @@ public partial class Game
         foreach (var player in Players)
         {
             var ally = player.AlliedPlayer;
-            if (ally != null && player.Faction.CompareTo(ally.Faction) > 0) continue;
+            var isInPact = IsInPact(player.Faction);
+            if (isInPact ? !player.Is(Faction.Crimson) : ally != null && player.Faction.CompareTo(ally.Faction) > 0) continue;
 
-            var members = ally == null ? new[] { player } : new[] { player, ally };
+            var members = SideOf(player).ToArray();
             var strongholds = CountSecondEditionStrongholds(members);
             var hasAllTechTokens = members.Any(member => member.TechTokens.Count == 3);
-            var priority = ally == null
+            var priority = isInPact
+                ? strongholds >= StrongholdsNeededByAllianceOfThree ? 2 : strongholds >= StrongholdsNeededByAllianceOfThree - 1 && hasAllTechTokens ? 3 : -1
+                : ally == null
                 ? strongholds >= 3 ? 0 : strongholds >= 2 && hasAllTechTokens ? 1 : -1
                 : strongholds >= 5 ? 2
                 : strongholds >= 4 && hasAllTechTokens ? 3
@@ -355,6 +365,7 @@ public partial class Game
 
     public int ThresholdForWin(Player p)
     {
+        if (IsInPact(p.Faction)) return StrongholdsNeededByAllianceOfThree;
         if (p.Ally != Faction.None)
             return 4;
         return Players.Count <= 2 ? 4 : 3;
@@ -382,6 +393,12 @@ public partial class Game
 
     public int NumberOfVictoryPoints(Player p, bool contestedStrongholdsCountAsOccupied)
     {
+        if (IsInPact(p.Faction))
+        {
+            var members = SideOf(p).ToList();
+            return (members.Any(m => m.TechTokens.Count == 3) ? 1 : 0) + Strongholds.Count(t => members.Any(m => m.Controls(this, t, contestedStrongholdsCountAsOccupied)));
+        }
+
         if (p.AlliedPlayer != null)
         {
             var techTokenPoint = p.TechTokens.Count == 3 || p.AlliedPlayer.TechTokens.Count == 3 ? 1 : 0;

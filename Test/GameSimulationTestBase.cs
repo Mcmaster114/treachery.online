@@ -225,7 +225,7 @@ public abstract class GameSimulationTestBase
         if (pink != null)
         {
             var actualAmount = g.AmbassadorsOnPlanet.Count(kvp => kvp.Value != Ambassador.Blue) + g.UnassignedAmbassadors!.Items.Count(a => a != Ambassador.Blue) + g.AmbassadorsSetAside.Count(a => a != Ambassador.Blue) + pink.Ambassadors.Count(a => a != Ambassador.Blue);
-            var expectedAmount = EstablishPlayers.AvailableFactions().Count(f => f != Faction.Blue) - 1;
+            var expectedAmount = EstablishPlayers.AvailableFactions().Count(f => f is not (Faction.Blue or Faction.Cyan or Faction.Crimson));
 
             if (actualAmount != expectedAmount)
                 return $"Invalid number of ambassadors: {actualAmount} != {expectedAmount} - " + g.History.Count;

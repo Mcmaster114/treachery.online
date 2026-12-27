@@ -1582,6 +1582,8 @@ svg {
 .hero-popover-skill-label { margin-bottom: 8px; color: #cdbf9d; font-size: 0.66rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
 .hero-popover-skill-label strong { letter-spacing: 0.06em; }
 .game-popover .hero-popover-skill img { display: block; width: 100%; max-height: calc(100dvh - 220px); border-radius: 10px; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55); }
+.hero-popover-house { display: grid; gap: 6px; padding: 10px 14px 12px; color: #eadfc6; font-size: 0.8rem; line-height: 1.4; }
+.game-popover .hero-popover-house p { margin: 0; }
 .game-popover img { max-width: 100%; height: auto; max-height: calc(100dvh - 48px); object-fit: contain; vertical-align: middle; }
 .game-popover > * + * { margin-top: 8px; }
 .game-popover p { margin: 0 0 6px; }
@@ -2307,6 +2309,20 @@ button.communications-user:hover { background: rgba(255, 255, 255, 0.045); }
 .ev-pills { display: flex; flex-wrap: wrap; gap: 4px; flex: 1 1 auto; }
 .ev-pill { padding: 1px 8px; border: 1px solid var(--line); border-radius: 999px; font-size: 0.72rem; line-height: 1.5; color: var(--ivory-muted); background: transparent; opacity: 0.45; }
 .ev-pill.is-on { opacity: 1; color: var(--ivory); border-color: var(--brass); background: rgba(201, 162, 92, 0.18); }
+/* Landsraad: what a card does, and where every Influence card is */
+.landsraad-effects { display: grid; gap: 4px; margin: 6px 0; padding: 7px 10px; border-left: 3px solid #b3205f; border-radius: 0 8px 8px 0; background: rgba(179, 32, 95, 0.14); font-size: 0.82rem; line-height: 1.4; }
+.landsraad-effects p { margin: 0; }
+.landsraad-effects p.is-used { opacity: 0.5; text-decoration: line-through; }
+.landsraad-title { display: inline-flex; align-items: center; gap: 7px; }
+.landsraad-roles { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; font-size: 0.8rem; }
+.landsraad-roles > span { display: inline-flex; align-items: center; gap: 6px; }
+.landsraad-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 6px; margin: 8px 0 4px; }
+.landsraad-card { display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 56px; padding: 5px 2px 4px; border: 1px solid var(--line); border-radius: 8px; background: rgba(255, 240, 210, 0.05); color: var(--ivory); font-size: 0.66rem; cursor: pointer; touch-action: manipulation; }
+.landsraad-card img { width: 30px; height: 30px; }
+.landsraad-card.is-passed { border-color: var(--brass); }
+.landsraad-card.is-used { opacity: 0.55; }
+.landsraad-card.is-used img { filter: grayscale(1); }
+.landsraad-card.is-selected { opacity: 1; border-color: #e0588f; background: rgba(179, 32, 95, 0.28); }
 .ev-toggles { margin-top: 2px; }
 .ev-toggle { cursor: pointer; opacity: 0.75; transition: background-color .15s, border-color .15s, opacity .15s; }
 .ev-toggle:hover { opacity: 1; border-color: var(--brass-bright); }

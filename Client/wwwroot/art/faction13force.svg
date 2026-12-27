@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="91" height="91" viewBox="0 0 91 91">
+<defs><radialGradient cx="45" cy="45" r="45" gradientUnits="userSpaceOnUse" id="Radial"><stop offset="0%" stop-color="#b3205f"/><stop offset="100%" stop-color="#4d0a27"/></radialGradient></defs>
+<circle cx="45" cy="45" r="45" fill="url(#Radial)"/>
+<circle cx="45" cy="45" r="31" fill="none" stroke="#fff" stroke-width="2.5" stroke-opacity="0.5"/>
+<g fill="#ffffc9" stroke="#000" stroke-width="0.9" stroke-opacity="0.75" transform="translate(0.4 -1.6) scale(0.98)">
+<polygon points="45.50,6.20 47.09,10.42 51.59,10.62 48.07,13.43 49.26,17.78 45.50,15.30 41.74,17.78 42.93,13.43 39.41,10.62 43.91,10.42"/>
+<path fill-rule="evenodd" d="M45.5 21 L77 36.5 V40.5 H14 V36.5 Z M45.5 25.6 L25 36 H66 Z"/>
+<circle cx="45.5" cy="32.2" r="2.6"/>
+<path d="M18.1 45 h6.8 v-2.6 h-6.8 z M19.1 46 h4.8 l0.6 19 h-6 z M17.9 66 h7.2 v2.6 h-7.2 z"/><path d="M30.1 45 h6.8 v-2.6 h-6.8 z M31.1 46 h4.8 l0.6 19 h-6 z M29.9 66 h7.2 v2.6 h-7.2 z"/><path d="M42.1 45 h6.8 v-2.6 h-6.8 z M43.1 46 h4.8 l0.6 19 h-6 z M41.9 66 h7.2 v2.6 h-7.2 z"/><path d="M54.1 45 h6.8 v-2.6 h-6.8 z M55.1 46 h4.8 l0.6 19 h-6 z M53.9 66 h7.2 v2.6 h-7.2 z"/><path d="M66.1 45 h6.8 v-2.6 h-6.8 z M67.1 46 h4.8 l0.6 19 h-6 z M65.9 66 h7.2 v2.6 h-7.2 z"/>
+<path d="M14.5 70 h62 v3.4 h-62 z M11.5 74.6 h68 v3.6 h-68 z"/>
+</g>
+</svg>

@@ -129,6 +129,15 @@ public interface IGameHub
     Task<VoidResult> RequestDealOffered(string userToken, string gameId, DealOffered e);
     Task<VoidResult> RequestDealAccepted(string userToken, string gameId, DealAccepted e);
     Task<VoidResult> RequestDiscoveryEntered(string userToken, string gameId, DiscoveryEntered e);
+    Task<VoidResult> RequestSpeakerNamed(string userToken, string gameId, SpeakerNamed e);
+    Task<VoidResult> RequestFiefRulerNominated(string userToken, string gameId, FiefRulerNominated e);
+    Task<VoidResult> RequestFiefRulerVoted(string userToken, string gameId, FiefRulerVoted e);
+    Task<VoidResult> RequestFiefRulerDecided(string userToken, string gameId, FiefRulerDecided e);
+    Task<VoidResult> RequestFiefRulerPlaced(string userToken, string gameId, FiefRulerPlaced e);
+    Task<VoidResult> RequestInfluencePlayed(string userToken, string gameId, InfluencePlayed e);
+    Task<VoidResult> RequestInfluenceCancelled(string userToken, string gameId, InfluenceCancelled e);
+    Task<VoidResult> RequestHousePlayed(string userToken, string gameId, HousePlayed e);
+    Task<VoidResult> RequestEmergencySession(string userToken, string gameId, EmergencySession e);
     Task<VoidResult> RequestStormDialled(string userToken, string gameId, StormDialled e);
     Task<VoidResult> RequestHideSecrets(string userToken, string gameId, HideSecrets e);
     Task<VoidResult> RequestPlayerReplaced(string userToken, string gameId, PlayerReplaced e);
