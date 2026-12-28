@@ -41,4 +41,35 @@ public sealed class EstablishPlayersComponentTests
         Assert.AreEqual(drawLast, submitted.Settings.InitialRules.Contains(Rule.HarkonnenDrawsTraitorsLast));
         Assert.IsNull(submitted.Validate());
     }
+
+    [TestMethod]
+    public void ChoosingARulesetSelectsItsFactions()
+    {
+        using var test = new ComponentTestContext(faction: Faction.None);
+        EstablishPlayers? submitted = null;
+        test.Client.RequestGameEvent(Arg.Do<EstablishPlayers>(value => submitted = value)).Returns(Task.FromResult<string?>(null));
+        Faction[] original = [Faction.Green, Faction.Black, Faction.Yellow, Faction.Red, Faction.Orange, Faction.Blue];
+        var component = test.RenderContext.Render<EstablishPlayersComponent>();
+
+        Start();
+        CollectionAssert.AreEquivalent(original, submitted!.Settings.AllowedFactionsInPlay);
+        Choose("All Expansions - Advanced");
+        CollectionAssert.AreEquivalent(EstablishPlayers.AvailableFactions().ToList(), submitted.Settings.AllowedFactionsInPlay);
+        submitted.Settings.NumberOfPlayers = 10;
+        Choose("Ixians & Tleilaxu Expansion - Basic");
+        CollectionAssert.AreEquivalent(original.Concat([Faction.Grey, Faction.Purple]).ToList(), submitted.Settings.AllowedFactionsInPlay);
+        Assert.AreEqual(8, submitted.Settings.NumberOfPlayers);
+        Choose("Standard Dune - Basic");
+        CollectionAssert.AreEquivalent(original, submitted.Settings.AllowedFactionsInPlay);
+        Assert.IsNull(submitted.Validate());
+
+        void Start() => component.FindAll("button").Single(button => button.TextContent.Trim() == "Start game").Click();
+
+        void Choose(string ruleset)
+        {
+            var option = component.FindAll(".setup-ruleset option").Single(o => o.TextContent.Trim() == ruleset);
+            component.Find(".setup-ruleset select").Change(option.GetAttribute("value"));
+            Start();
+        }
+    }
 }

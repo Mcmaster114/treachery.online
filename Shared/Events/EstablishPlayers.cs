@@ -102,6 +102,24 @@ public class EstablishPlayers : GameEvent
         return 20;
     }
 
+    /// <summary>The factions that belong to the edition or expansions a ruleset is named after.</summary>
+    public static IEnumerable<Faction> FactionsOf(Ruleset ruleset)
+    {
+        if (ruleset is Ruleset.SecondEdition) return AvailableFactions(Game.RulesetDefinition[ruleset]);
+
+        Faction[] original = [Faction.Green, Faction.Black, Faction.Yellow, Faction.Red, Faction.Orange, Faction.Blue];
+        IEnumerable<Faction> factions = ruleset switch
+        {
+            Ruleset.BasicGame or Ruleset.AdvancedGame or Ruleset.ServerClassic => original,
+            Ruleset.ExpansionBasicGame or Ruleset.ExpansionAdvancedGame => [.. original, Faction.Grey, Faction.Purple],
+            Ruleset.Expansion2BasicGame or Ruleset.Expansion2AdvancedGame => [.. original, Faction.Brown, Faction.White],
+            Ruleset.Expansion3BasicGame or Ruleset.Expansion3AdvancedGame => [.. original, Faction.Pink, Faction.Cyan],
+            _ => AvailableFactions()
+        };
+
+        return AvailableFactions().Where(factions.Contains);
+    }
+
     public static IEnumerable<Faction> AvailableFactions(IEnumerable<Rule>? rules = null)
     {
         var result = new List<Faction>();

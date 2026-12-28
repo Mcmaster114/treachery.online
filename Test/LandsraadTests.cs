@@ -183,6 +183,32 @@ public sealed class LandsraadTests
     }
 
     [TestMethod]
+    [DataRow("Keep Emperor", Faction.Red, false)]
+    [DataRow("Overrule: Atreides", Faction.Green, true)]
+    public void HouseVoxMayKeepOrOverruleTheVote(string button, Faction expectedRuler, bool expectedUse)
+    {
+        var game = CreateElection(Faction.Green, Faction.Red);
+        Set(game, nameof(Game.Speaker), game.GetPlayer(Faction.Crimson)!.Leaders.Single(l => l.Id == LeaderManager.VoxId));
+        Vote(game, Faction.Green, Faction.Green);
+        Vote(game, Faction.Red, Faction.Red);
+        Vote(game, Faction.Black, Faction.Red);
+        Vote(game, Faction.Crimson, Faction.Red);
+        Assert.AreEqual(Phase.FiefRulerDecision, game.CurrentPhase);
+
+        using var test = new ComponentTestContext(game, Faction.Crimson);
+        test.Client.RequestGameEvent(Arg.Do<FiefRulerDecided>(e => Assert.IsNull(e.Execute(true, true)))).Returns(Task.FromResult<string?>(null));
+        var buttons = test.RenderContext.Render<FiefRulerDecidedComponent>().FindAll("button").Where(b => b.TextContent.Contains(':') || b.TextContent.StartsWith("Keep")).ToList();
+
+        CollectionAssert.AreEquivalent(new[] { "Keep Emperor", "Overrule: Atreides" }, buttons.Select(b => b.TextContent.Trim()).ToArray());
+        Assert.IsFalse(buttons.Any(b => b.HasAttribute("disabled")));
+        buttons.Single(b => b.TextContent.Trim() == button).Click();
+
+        Assert.AreEqual(expectedRuler, game.FiefRuler);
+        Assert.AreEqual(expectedUse, game.UsedHouses.Any());
+        Assert.AreNotEqual(Phase.FiefRulerDecision, game.CurrentPhase);
+    }
+
+    [TestMethod]
     public void AlliesAndTheLandsraadAreNotNominatedTogether()
     {
         var game = CreateGame(Faction.Crimson, Faction.Green, Faction.Red, Faction.Black);

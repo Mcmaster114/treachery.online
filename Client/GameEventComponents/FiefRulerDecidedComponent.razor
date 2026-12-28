@@ -15,12 +15,19 @@
 
         <div class="ev-note">
             @string.Join(" · ", Game.FiefRulerNominees.Select(n => $"{Name(n)}: {Game.FiefRulerVotes.Values.Count(v => v == n)}")).
-            @(IsTie ? "Choose the Fief Ruler." : "House Vox can do this once per game.")
+            @(IsTie ? "Choose the Fief Ruler." : $"{Name(Game.FiefRulerElect)} won the vote. House Vox can overrule one vote per game.")
         </div>
 
-        <SelectFromImageComponent @bind-Value="_nominee" Values="Game.FiefRulerNominees" Required="false" ImageWidth="56" />
+        @if (IsTie)
+        {
+            <SelectFromImageComponent @bind-Value="_nominee" Values="Game.FiefRulerNominees" Required="false" ImageWidth="56" />
 
-        <ButtonRowComponent Confirm="Confirm" ConfirmText="@ConfirmLabel" ConfirmError="@Validation" />
+            <ButtonRowComponent Confirm="Confirm" ConfirmText="@(_nominee == Faction.None ? "Choose" : $"Choose {Name(_nominee)}")" ConfirmError="@Validation" />
+        }
+        else
+        {
+            <ButtonRowComponent Confirm="Confirm" ConfirmText="@($"Overrule: {Name(_nominee)}")" ConfirmError="@Validation" Pass="Pass" PassText="@($"Keep {Name(Game.FiefRulerElect)}")" />
+        }
 
     </Body>
 
@@ -35,13 +42,14 @@
 
     private bool IsTie => Game.FiefRulerElect == Faction.None;
 
-    private string ConfirmLabel => _nominee == Faction.None ? "Choose" : IsTie || _nominee == Game.FiefRulerElect ? $"Choose {Name(_nominee)}" : $"Overrule: {Name(_nominee)}";
-
     protected override void OnInitialized()
     {
         base.OnInitialized();
-        _nominee = Game.FiefRulerElect;
+        if (!IsTie) _nominee = Game.FiefRulerNominees.First(n => n != Game.FiefRulerElect);
     }
 
     protected override FiefRulerDecided ConfirmedResult => new(Game, Faction) { Nominee = _nominee };
+
+    /// <summary>Leaves the vote as it is, and House Vox unused.</summary>
+    protected override FiefRulerDecided PassedResult => new(Game, Faction) { Nominee = Game.FiefRulerElect };
 }

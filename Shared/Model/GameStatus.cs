@@ -144,7 +144,9 @@ public class GameStatus
                 game.Players.Where(p => FiefRulerVoted.IsApplicable(game, p)).ToList()),
 
             Phase.FiefRulerDecision => Status(game,
-                Express("Please decide who becomes Fief Ruler."),
+                game.FiefRulerElect == Faction.None
+                    ? Express("Please decide who becomes Fief Ruler.")
+                    : Express("Please keep or overrule the vote for Fief Ruler."),
                 Express(Faction.Crimson, " are deciding who becomes Fief Ruler..."),
                 Faction.Crimson),
 

@@ -148,7 +148,7 @@
     {
         NumberOfPlayers = 6,
         InitialRules = Game.RulesetDefinition[Ruleset.BasicGame].ToList(),
-        AllowedFactionsInPlay = Enumerations.GetValuesExceptDefault(Faction.None).ToList(),
+        AllowedFactionsInPlay = EstablishPlayers.FactionsOf(Ruleset.BasicGame).ToList(),
         MaximumTurns = 10
     };
     
@@ -339,10 +339,10 @@
         {
             Settings.InitialRules.AddRange(value);
         }
-        if (ruleset == Ruleset.SecondEdition)
+        if (ruleset != Ruleset.Custom)
         {
-            Settings.AllowedFactionsInPlay = EstablishPlayers.AvailableFactions(Settings.InitialRules).ToList();
-            Settings.NumberOfPlayers = Math.Min(Settings.NumberOfPlayers, 6);
+            Settings.AllowedFactionsInPlay = EstablishPlayers.FactionsOf(ruleset).ToList();
+            Settings.NumberOfPlayers = Math.Min(Settings.NumberOfPlayers, ruleset == Ruleset.SecondEdition ? 6 : Settings.AllowedFactionsInPlay.Count);
         }
 
         StateHasChanged();
