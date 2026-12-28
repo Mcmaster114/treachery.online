@@ -29,6 +29,16 @@ dotnet run --project Bots/BotArena -c Release -- 4000
 
 Set `ARENA_CANDIDATE` and `ARENA_BASELINE` to compare other bots, for example `stronger:ally-strong` or `basic|Bidding_PassingTreshold=+2`.
 
+### On a PC, with a double click
+
+Browsers do not let a page opened from disk load the packaged site. This puts the whole site, rulebooks included, into one HTML file that needs no server or connection:
+
+```sh
+python3 Client/package-solo-html.py /tmp/solo-site /tmp/Treachery.html
+```
+
+Double-click `Treachery.html` to play. Games are saved in that browser; use **File → Save to file** to move one to another browser or device.
+
 ### On iPhone, offline
 
 The packaged site keeps an offline copy on the device once it has been opened from the Home Screen, so the phone can serve it to itself once and then play with no server or connection. [a-Shell](https://apps.apple.com/app/a-shell/id1473805438) (free) can be that server:
