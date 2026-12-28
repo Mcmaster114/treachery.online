@@ -1156,6 +1156,7 @@ public partial class BasicBot
         var opponentMessiahBonus = Battle.MessiahAvailableForBattle(game, opponent) ? 2 : 0;
         var maxReinforcements = takeReinforcementsIntoAccount ? (int)Math.Ceiling(MaxReinforcedDialTo(game, player, opponent, territory)) : 0;
         var opponentDial = prescience == PrescienceAspect.Dial && opponentPlan != null ? opponentPlan.Dial(game, player.Faction) : MaxDial(game, opponent, territory, player);
+        var marginNeeded = iAmAggressor && !game.Applicable(Rule.BattleTiesAreLostByBoth) ? 0 : 0.5f;
         var myHomeworldBonus = player.GetHomeworldBattleContributionAndLasgunShieldLimit(territory);
         var opponentHomeworldBonus = opponent.GetHomeworldBattleContributionAndLasgunShieldLimit(territory);
 
@@ -1164,7 +1165,7 @@ public partial class BasicBot
             opponentHomeworldBonus +
             maxReinforcements +
             (iAssumeEnemyLeaderWillDie ? 0 : 1) * (opponentLeaderValue + opponentMessiahBonus) +
-            (iAmAggressor ? 0 : 0.5f) -
+            marginNeeded -
             (iAssumeMyLeaderWillDie ? 0 : 1) * (myHeroValue + opponentPenalty + myMessiahBonus) -
             myHomeworldBonus;
 
@@ -1181,7 +1182,7 @@ public partial class BasicBot
                 opponentDial +
                 maxReinforcements +
                 (iAssumeEnemyLeaderWillDie ? 0 : 1) * (opponentLeaderValue + opponentMessiahBonus) +
-                (iAmAggressor ? 0 : 0.5f) -
+                marginNeeded -
                 (iAssumeMyLeaderWillDie ? 0 : 1) * (myHeroValue + opponentPenalty + myMessiahBonus);
         }
 
@@ -1189,7 +1190,7 @@ public partial class BasicBot
             opponentDial,
             opponentLeaderValue,
             opponentMessiahBonus,
-            iAmAggressor ? 0 : 0.5f,
+            marginNeeded,
             chanceOfMyHeroSurviving,
             myHeroValue,
             result,

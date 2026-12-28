@@ -384,13 +384,13 @@ public partial class Game
             case Phase.BlueIntrudedByOrangeShip:
             case Phase.TerrorTriggeredByOrangeShip:
             case Phase.AmbassadorTriggeredByOrangeShip:
-                Enter(IsPlaying(Faction.Blue) && BlueMayAccompany, Phase.BlueAccompaniesOrangeShip, !InOrangeCunningShipment, Phase.OrangeMove, Phase.NonOrangeMove);
+                Enter(IsPlaying(Faction.Blue) && BlueMayAccompany, Phase.BlueAccompaniesOrangeShip, DetermineNextSubPhaseAfterOrangeShip);
                 break;
 
             case Phase.BlueAccompaniesOrangeShip:
             case Phase.TerrorTriggeredByBlueAccompaniesOrangeShip:
             case Phase.AmbassadorTriggeredByBlueAccompaniesOrangeShip:
-                Enter(!InOrangeCunningShipment, Phase.OrangeMove, Phase.NonOrangeMove);
+                DetermineNextSubPhaseAfterOrangeShip();
                 break;
 
             case Phase.NonOrangeShip:
@@ -768,6 +768,25 @@ public partial class Game
                 EveryoneActedOrPassed, ConcludeShipmentAndMove,
                 CheckIfOrangeActsOrAutoDelays(), Phase.OrangeShip,
                 Phase.NonOrangeShip);
+        }
+    }
+
+    private void DetermineNextSubPhaseAfterOrangeShip()
+    {
+        if (!InOrangeCunningShipment)
+        {
+            Enter(Phase.OrangeMove);
+        }
+        else if (Version < 199)
+        {
+            Enter(Phase.NonOrangeMove);
+        }
+        else
+        {
+            // The extra shipment comes after the move, so this ends Orange's turn.
+            CurrentOrangeCunning = null;
+            InOrangeCunningShipment = false;
+            DetermineNextSubPhaseAfterOrangeShipAndMove();
         }
     }
 

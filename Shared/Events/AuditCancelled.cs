@@ -90,7 +90,7 @@ public class AuditCancelled : GameEvent
         }
         else
         {
-            Game.Enter(Game.BattleWinner == Faction.None, Game.FinishBattle, Game.BlackMustDecideToCapture, Phase.CaptureDecision, Phase.BattleConclusion);
+            Game.EnterBattleConclusion();
         }
     }
 

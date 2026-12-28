@@ -401,20 +401,28 @@ public class Battle : GameEvent
         agg.DeactivateDynamicWeapons();
         def.DeactivateDynamicWeapons();
 
-        var aggressorWinsTies = !game.HasStrongholdAdvantage(result.Defender.Faction, StrongholdAdvantage.WinTies, territory);
+        var tieWinner = WinnerOfTies(game, result.Aggressor.Faction, result.Defender.Faction, territory);
+        if (result.AggTotal == result.DefTotal && tieWinner == Faction.None) return result;
 
-        if (BattleInitiated.IsAggressorByJuice(game, result.Defender.Faction) && !game.HasStrongholdAdvantage(result.Aggressor.Faction, StrongholdAdvantage.WinTies, territory)) aggressorWinsTies = false;
-
-        if (aggressorWinsTies)
-            result.Winner = result.AggTotal >= result.DefTotal ? result.Aggressor : result.Defender;
-        else
+        if (tieWinner == result.Defender.Faction)
             result.Winner = result.DefTotal >= result.AggTotal ? result.Defender : result.Aggressor;
+        else
+            result.Winner = result.AggTotal >= result.DefTotal ? result.Aggressor : result.Defender;
 
         result.WinnerBattlePlan = result.Winner == result.Aggressor ? agg : def;
         result.Loser = result.Winner == result.Aggressor ? result.Defender : result.Aggressor;
         result.LoserBattlePlan = result.Loser == result.Aggressor ? agg : def;
 
         return result;
+    }
+
+    /// <summary>The side that wins if both are equally strong, or None if both then lose.</summary>
+    public static Faction WinnerOfTies(Game game, Faction aggressor, Faction defender, Territory territory)
+    {
+        if (game.HasStrongholdAdvantage(defender, StrongholdAdvantage.WinTies, territory)) return defender;
+        if (game.HasStrongholdAdvantage(aggressor, StrongholdAdvantage.WinTies, territory)) return aggressor;
+        if (game.Applicable(Rule.BattleTiesAreLostByBoth)) return Faction.None;
+        return BattleInitiated.IsAggressorByJuice(game, defender) ? defender : aggressor;
     }
 
     private static void DetermineCauseOfDeath(Battle playerPlan, Battle opponentPlan, IHero? theHero, bool poisonToothUsed, bool artilleryUsed, bool rockMelterWasUsedToKill, bool isProtectedByCarthagAdvantage, out bool heroDies, out TreacheryCardType causeOfDeath, out bool savedByCarthag)
@@ -816,6 +824,7 @@ public class Battle : GameEvent
     {
         var fightingOnOwnHomeworld = territoryOfBattle != null && p.IsNative(territoryOfBattle);
         var forcesToRevealUnderNoField = territoryOfBattle != null && p.Is(Faction.White) && p.SpecialForcesIn(territoryOfBattle) != 0 ? Math.Min(p.ForcesInReserve, g.CurrentNoFieldValue) : 0;
+        var hasReinforcements = p.ForcesInReserve + p.SpecialForcesInReserve - forcesToRevealUnderNoField >= 3;
 
         return
         [
@@ -823,9 +832,8 @@ public class Battle : GameEvent
                 (c.Type != TreacheryCardType.Chemistry && (c.IsWeapon || c.Type == TreacheryCardType.Useless)) ||
                 (c.Type == TreacheryCardType.Chemistry && withDefense is { IsDefense: true } &&
                  withDefense.Type != TreacheryCardType.WeirdingWay) ||
-                (withPlanetologist && c.IsGreen) ||
-                (c.Type == TreacheryCardType.Reinforcements &&
-                 p.ForcesInReserve + p.SpecialForcesInReserve - forcesToRevealUnderNoField >= 3) ||
+                (withPlanetologist && c.IsGreen && c.Type != TreacheryCardType.Reinforcements) ||
+                (c.Type == TreacheryCardType.Reinforcements && hasReinforcements) ||
                 (!fightingOnOwnHomeworld && c.Type == TreacheryCardType.HarassAndWithdraw))
         ];
     }

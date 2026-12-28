@@ -91,14 +91,19 @@ public class LoserConcluded : GameEvent
 
     public static IEnumerable<TreacheryCard> CardsLoserMayKeep(Game g)
     {
-        return g.CardsToBeDiscardedByLoserAfterBattle;
+        return g.BattleIsLostByBoth && g.GetPlayer(g.BattleLoser) is { } loser
+            ? g.CardsToBeDiscardedByLoserAfterBattle.Where(loser.Has)
+            : g.CardsToBeDiscardedByLoserAfterBattle;
     }
 
     /// <summary>Whether keeping a card is done with the Moritani Influence card, and not with an alliance or a Nexus card.</summary>
     public static bool KeepsCardWithInfluence(Game g, Player p) =>
         !(p.Ally == Faction.Cyan && g.CyanAllowsKeepingCards) &&
-        !g.SecretAllyAllowsKeepingCardsAfterLosingBattle &&
+        !KeepsCardWithNexus(g, p) &&
         g.InfluenceAllowsKeepingCards(p);
+
+    private static bool KeepsCardWithNexus(Game g, Player p) =>
+        g.SecretAllyAllowsKeepingCardsAfterLosingBattle && (!g.BattleIsLostByBoth || p.Nexus == Faction.Cyan);
 
     public static bool IsApplicable(Game g, Player? p)
     {
@@ -114,6 +119,7 @@ public class LoserConcluded : GameEvent
                player.HasKarma(game) &&
                game.CurrentPhase == Phase.BattleConclusion &&
                game.BattleLoser == player.Faction &&
+               !game.BattleIsLostByBoth &&
                game.Applicable(Rule.AdvancedKarama);
     }
 
@@ -140,10 +146,11 @@ public class LoserConcluded : GameEvent
     protected override void ExecuteConcreteEvent()
     {
         var keptCard = KeptCard;
+        var cards = CardsLoserMayKeep(Game).ToArray();
 
         if (keptCard != null)
         {
-            if (Game.SecretAllyAllowsKeepingCardsAfterLosingBattle)
+            if (KeepsCardWithNexus(Game, Player))
             {
                 Game.SecretAllyAllowsKeepingCardsAfterLosingBattle = false;
                 Game.PlayNexusCard(Player, "Secret Ally", " to keep ", keptCard);
@@ -160,9 +167,9 @@ public class LoserConcluded : GameEvent
             }
         }
 
-        foreach (var c in Game.CardsToBeDiscardedByLoserAfterBattle.Where(c => c != keptCard)) Game.Discard(c);
+        foreach (var c in cards.Where(c => c != keptCard)) Game.Discard(c);
 
-        Game.CardsToBeDiscardedByLoserAfterBattle.Clear();
+        Game.CardsToBeDiscardedByLoserAfterBattle.RemoveAll(cards.Contains);
 
         Log();
 
@@ -216,7 +223,10 @@ public class LoserConcluded : GameEvent
 
         Game.LoserMayTryToAssassinate = false;
 
-        if (Game.BattleWasConcludedByWinner) Game.Enter(!IsPlaying(Faction.Purple) || Game.BattleWinner == Faction.Purple, Game.FinishBattle, Game.Version <= 150, Phase.Facedancing, Phase.RevealingFacedancer);
+        if (Game.BattleIsLostByBoth)
+            Game.EnterBattleConclusion();
+        else if (Game.BattleWasConcludedByWinner)
+            Game.Enter(!IsPlaying(Faction.Purple) || Game.BattleWinner == Faction.Purple, Game.FinishBattle, Game.Version <= 150, Phase.Facedancing, Phase.RevealingFacedancer);
     }
 
     public override Message GetMessage()

@@ -25,6 +25,12 @@ public partial class Game
     public BattleOutcome? BattleOutcome { get; private set; }
     public Faction? BattleWinner { get; internal set; }
     public Faction? BattleLoser { get; internal set; }
+
+    /// <summary>
+    /// Whether the battle was a tie that both sides lost (see <see cref="Rule.BattleTiesAreLostByBoth"/>). There is no winner then,
+    /// and BattleLoser is None or the one of them that has something to decide.
+    /// </summary>
+    public bool BattleIsLostByBoth { get; private set; }
     internal int NrOfBattlesFought { get; set; }
 
     public Faction? CurrentPinkOrAllyFighter { get; internal set; }
@@ -64,6 +70,7 @@ public partial class Game
         
         ChosenHmsAdvantage = StrongholdAdvantage.None;
         BattleOutcome = null;
+        BattleIsLostByBoth = false;
         NrOfBattlesFought++;
 
         AnnounceHeroAvailability(CurrentBattle.AggressivePlayer);
@@ -395,8 +402,23 @@ public partial class Game
         }
         else
         {
-            Enter(BattleWinner == Faction.None, FinishBattle, BlackMustDecideToCapture, Phase.CaptureDecision, Phase.BattleConclusion);
+            EnterBattleConclusion();
             LetFactionsDiscardSurplusCards();
+        }
+    }
+
+    internal void EnterBattleConclusion()
+    {
+        if (BattleIsLostByBoth)
+        {
+            // Both sides may be allowed to keep a card. They decide one after the other.
+            var next = Players.FirstOrDefault(p => CardsToBeDiscardedByLoserAfterBattle.Any(p.Has));
+            BattleLoser = next?.Faction ?? Faction.None;
+            Enter(next != null, Phase.BattleConclusion, FinishBattle);
+        }
+        else
+        {
+            Enter(BattleWinner == Faction.None, FinishBattle, BlackMustDecideToCapture, Phase.CaptureDecision, Phase.BattleConclusion);
         }
     }
 
@@ -421,7 +443,7 @@ public partial class Game
         else
         {
             Log(auditee.Faction, " don't have cards to audit");
-            Enter(BattleWinner == Faction.None, FinishBattle, BlackMustDecideToCapture, Phase.CaptureDecision, Phase.BattleConclusion);
+            EnterBattleConclusion();
         }
             
         LetFactionsDiscardSurplusCards();
@@ -494,11 +516,8 @@ public partial class Game
     {
         if (BattleOutcome is null) throw new NullReferenceException();
 
-        var winner = BattleOutcome.Winner ?? throw new NullReferenceException("Battle winner is null");
-        var loser = BattleOutcome.Loser ?? throw new NullReferenceException("Battle loser is null");
-        var winnerBattlePlan = BattleOutcome.WinnerBattlePlan ?? throw new NullReferenceException("Winning battle plan is null");
-        var loserBattlePlan = BattleOutcome.LoserBattlePlan ?? throw new NullReferenceException("Losing battle plan is null");
-        
+        var winner = BattleOutcome.Winner;
+
         LogIf(BattleOutcome.AggHeroSkillBonus != 0, agg.Hero, " ", BattleOutcome.AggActivatedBonusSkill, " bonus: ", BattleOutcome.AggHeroSkillBonus);
         LogIf(BattleOutcome.DefHeroSkillBonus != 0, def.Hero, " ", BattleOutcome.DefActivatedBonusSkill, " bonus: ", BattleOutcome.DefHeroSkillBonus);
 
@@ -508,8 +527,9 @@ public partial class Game
         LogIf(BattleOutcome.AggMessiahContribution > 0, agg.Hero, " ", Concept.Messiah, " bonus: ", BattleOutcome.AggMessiahContribution);
         LogIf(BattleOutcome.DefMessiahContribution > 0, def.Hero, " ", Concept.Messiah, " bonus: ", BattleOutcome.DefMessiahContribution);
 
-        BattleWinner = winner.Faction;
-        BattleLoser = loser.Faction;
+        BattleIsLostByBoth = BattleOutcome.IsLostByBoth;
+        BattleWinner = winner?.Faction ?? Faction.None;
+        BattleLoser = BattleOutcome.Loser?.Faction ?? Faction.None;
 
         if (BattleOutcome.AggHeroKilled && agg.Hero != null)
             KillLeaderInBattle(agg.Hero, BattleOutcome.AggHeroCauseOfDeath, winner, BattleOutcome.AggHeroEffectiveStrength);
@@ -534,24 +554,33 @@ public partial class Game
 
         LoserMayTryToAssassinate = BattleLoser == Faction.Cyan && Applicable(Rule.CyanAssassinate) && 
                                    Assassinated.All(l => l.Faction != BattleWinner) && 
-                                   winnerBattlePlan.Hero is Leader && 
-                                   IsAlive(winnerBattlePlan.Hero);
+                                   BattleOutcome.WinnerBattlePlan?.Hero is Leader winningLeader && 
+                                   IsAlive(winningLeader);
 
-        Log(winner.Faction, " WIN THE BATTLE");
+        if (winner != null)
+            Log(winner.Faction, " WIN THE BATTLE");
+        else
+            Log("THE BATTLE IS A TIE: ", agg.Initiator, " and ", def.Initiator, " both lose");
 
         HandleHarassAndWithdraw(agg, territory);
         HandleHarassAndWithdraw(def, territory);
 
-        var loserMayRetreat =
-            !BattleOutcome.LoserHeroKilled &&
-            loserBattlePlan.Hero != null &&
-            SkilledAs(loserBattlePlan.Hero, LeaderSkill.Diplomat) &&
-            Retreat.MaxTotalForces(this, loser) > 0 &&
-            (Retreat.MaxForces(this, loser) > 0 || Retreat.MaxSpecialForces(this, loser) > 0) &&
-            Retreat.ValidTargets(this, loser).Any();
+        // Only one leader can be a Diplomat, so at most one of two losers may retreat.
+        var retreatingLoser =
+            agg.Player != winner && MayRetreat(agg, BattleOutcome.AggHeroKilled) ? agg.Player :
+            def.Player != winner && MayRetreat(def, BattleOutcome.DefHeroKilled) ? def.Player : null;
 
-        Enter(loserMayRetreat, Phase.Retreating, HandleLosses);
+        if (retreatingLoser != null) BattleLoser = retreatingLoser.Faction;
+        Enter(retreatingLoser != null, Phase.Retreating, HandleLosses);
     }
+
+    private bool MayRetreat(Battle loserPlan, bool heroKilled) =>
+        !heroKilled &&
+        loserPlan.Hero != null &&
+        SkilledAs(loserPlan.Hero, LeaderSkill.Diplomat) &&
+        Retreat.MaxTotalForces(this, loserPlan.Player) > 0 &&
+        (Retreat.MaxForces(this, loserPlan.Player) > 0 || Retreat.MaxSpecialForces(this, loserPlan.Player) > 0) &&
+        Retreat.ValidTargets(this, loserPlan.Player).Any();
 
     private void HandleHarassAndWithdraw(Battle plan, Territory territory)
     {
@@ -579,6 +608,13 @@ public partial class Game
     {
         if (CurrentBattle is null || BattleOutcome is null)
             return;
+
+        if (BattleIsLostByBoth && AggressorPlan != null && DefenderPlan != null)
+        {
+            ProcessLoserLosses(CurrentBattle.Territory!, AggressorPlan.Player, AggressorPlan);
+            ProcessLoserLosses(CurrentBattle.Territory!, DefenderPlan.Player, DefenderPlan);
+            return;
+        }
 
         if (BattleOutcome.Winner is not { } winner || BattleOutcome.WinnerBattlePlan is not { } winnerPlan ||
             BattleOutcome.Loser is not { } loser || BattleOutcome.LoserBattlePlan is not { } loserPlan)
@@ -859,11 +895,15 @@ public partial class Game
         if (player.MessiahAvailable && !hadMessiahBeforeLosses) Stone(Milestone.Messiah);
     }
 
-    private void KillLeaderInBattle(IHero killedHero, TreacheryCardType causeOfDeath, Player winner, int heroValue)
+    private void KillLeaderInBattle(IHero killedHero, TreacheryCardType causeOfDeath, Player? winner, int heroValue)
     {
-        Log(causeOfDeath, " kills ", killedHero, " → ", winner.Faction, " get ", Payment.Of(heroValue));
+        if (winner != null)
+            Log(causeOfDeath, " kills ", killedHero, " → ", winner.Faction, " get ", Payment.Of(heroValue));
+        else
+            Log(causeOfDeath, " kills ", killedHero);
+
         if (killedHero is Leader) KillHero(killedHero);
-        winner.Resources += heroValue;
+        if (winner != null) winner.Resources += heroValue;
     }
 
     private void LogLosses(Player player, int forcesLost, int specialForcesLost)

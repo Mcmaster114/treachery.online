@@ -30,8 +30,11 @@ public class BattleOutcome
     public int AggReinforcementsContribution;
     public int DefReinforcementsContribution;
 
+    /// <summary>The winner, or null if the battle is a tie and <see cref="Rule.BattleTiesAreLostByBoth"/> applies.</summary>
     public Player? Winner;
     public Player? Loser;
+
+    public bool IsLostByBoth => Winner == null;
 
     public Battle? WinnerBattlePlan;
     public Battle? LoserBattlePlan;
@@ -69,7 +72,7 @@ public class BattleOutcome
             "Aggressor (",
             Aggressor.Faction,
             ") ",
-            Winner == Aggressor ? "win" : "lose",
+            IsLostByBoth ? "tie" : Winner == Aggressor ? "win" : "lose",
             ". Total strength: ",
             AggTotal,
             ", leader ",

@@ -552,6 +552,11 @@ public class GameStatus
                 Express(Faction.Brown, " are performing their audit..."),
                 Faction.Brown),
 
+            Phase.BattleConclusion when game.BattleIsLostByBoth => Status(game,
+                Express("A tie: both sides lose. Please decide which card to keep."),
+                Express("A tie: both sides lose. ", game.BattleLoser, " are deciding which card to keep..."),
+                game.BattleLoser),
+
             Phase.BattleConclusion => Status(game,
                 Express("You won! Conclude the battle when done celebrating your victory."),
                 Express(game.BattleWinner, " are celebrating their victory in battle..."),
@@ -795,6 +800,10 @@ public class GameStatus
                 //Battle winner (when both leaders turn out to be traitors, no one wins)
                 case TreacheryCalled when g is { AggressorTraitorAction: not null, DefenderTraitorAction: not null } && g.BattleWinner is { } winner && winner != Faction.None:
                     Flash(result, Message.Express(winner, " win!"), winner); break;
+
+                case TreacheryCalled when g is { AggressorTraitorAction: not null, DefenderTraitorAction: not null, BattleIsLostByBoth: true }:
+                    foreach (var loser in new[] { g.AggressorTraitorAction.Initiator, g.DefenderTraitorAction.Initiator }) Flash(result, Message.Express("A tie: ", loser, " lose!"), loser);
+                    break;
                 
                 //Show treachery card played
                 case RaiseDeadPlayed: Flash(result, latestEvent, TreacheryCardType.RaiseDead); break;

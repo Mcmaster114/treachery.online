@@ -666,6 +666,7 @@ public enum Rule
     BreakAlliancesOnAlliancePhase = 120,
     GreyMaySelectBlackExtraStartingCard = 121,
     HarkonnenDrawsTraitorsLast = 122,
+    BattleTiesAreLostByBoth = 123,
 
     ExtraKaramaCards = 999,
 

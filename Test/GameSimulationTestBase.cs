@@ -814,7 +814,7 @@ public abstract class GameSimulationTestBase
                 statistics.BidSpiceUsed.Add(new Tuple<Faction, int, float>(game.WinningBid.Initiator, game.CurrentTurn, game.WinningBid.KarmaCard == null ? game.WinningBid.TotalAmount : 0));
             }
                 
-            if (game.BattleOutcome != null && previousBattleOutcome != game.BattleOutcome)
+            if (game.BattleOutcome is { IsLostByBoth: false } && previousBattleOutcome != game.BattleOutcome)
             {
                 var outcome = game.BattleOutcome;
                 previousBattleOutcome = outcome;

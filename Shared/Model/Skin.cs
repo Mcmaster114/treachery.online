@@ -1114,6 +1114,7 @@ public class Skin : IDescriber
             Rule.BreakAlliancesOnAlliancePhase => "Alliances are  broken at the start of each alliance phase",
             Rule.GreyMaySelectBlackExtraStartingCard => Format("{0} may select from the extra starting card drawn for {1}", Faction.Grey, Faction.Black),
             Rule.HarkonnenDrawsTraitorsLast => Format("{0} draw their initial traitors after the other factions choose and return their unkept cards", Faction.Black),
+            Rule.BattleTiesAreLostByBoth => "A tied battle is lost by both sides",
 
             _ => "unknown rule"
         };

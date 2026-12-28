@@ -26,7 +26,7 @@ public partial class StrongerBot
     }
 
     /// <summary>What is at stake in a battle, whatever plans are made for it.</summary>
-    private record Stakes(BattleInitiated Battle, Player Opponent, Territory Territory, bool IAmAggressor, bool IWinTies, int MyForces, int TheirForces, float ValueOfWinning);
+    private record Stakes(BattleInitiated Battle, Player Opponent, Territory Territory, bool IAmAggressor, Faction WinnerOfTies, int MyForces, int TheirForces, float ValueOfWinning);
 
     /// <summary>The ways to dial, each with the strength it gives and the spice it costs me.</summary>
     private record Dials(Dialled[] Options, float[] Strengths, float[] Costs);
@@ -46,7 +46,7 @@ public partial class StrongerBot
 
         var myForces = Battle.MaxForces(Game, Player, false) + Battle.MaxForces(Game, Player, true);
         var theirForces = Battle.MaxForces(Game, opponent, false) + Battle.MaxForces(Game, opponent, true);
-        var stakes = new Stakes(battle, opponent, territory, battle.Aggressor == Faction, WinsTies(battle, territory) == Faction, myForces, theirForces,
+        var stakes = new Stakes(battle, opponent, territory, battle.Aggressor == Faction, Battle.WinnerOfTies(Game, battle.Aggressor, battle.Defender, territory), myForces, theirForces,
             ValueOfWinning(territory, opponent) + ValueOfForce * theirForces / 2);
 
         // Of equally good plans the first is chosen, so my usual plan comes first.
@@ -155,13 +155,15 @@ public partial class StrongerBot
 
             var heroes = (theirHeroDies ? LossOf(theirHero) / 2 : 0) - (myHeroDies ? LossOf(cards.Hero) : 0);
             var losing = heroes + losingBattle;
+            var tying = losing + ValueOfForce * stakes.TheirForces / 2;
             var winning = heroes + stakes.ValueOfWinning + (theirHeroDies ? theirHero?.Value ?? 0 : 0) + (myHeroDies ? cards.Hero?.Value ?? 0 : 0);
 
             for (var i = 0; i < scores.Length; i++)
             {
                 var myLead = lead + (undialledForcesDecide ? -dials.Options[i].Total : dials.Strengths[i]);
-                var iWin = myLead > 0 || (myLead == 0 && stakes.IWinTies);
-                scores[i] += (iWin ? winning - ValueOfForce * dials.Options[i].Total : losing) - dials.Costs[i];
+                var iWin = myLead > 0 || (myLead == 0 && stakes.WinnerOfTies == Faction);
+                var bothLose = myLead == 0 && stakes.WinnerOfTies == Faction.None;
+                scores[i] += (iWin ? winning - ValueOfForce * dials.Options[i].Total : bothLose ? tying : losing) - dials.Costs[i];
             }
         }
 
@@ -170,13 +172,6 @@ public partial class StrongerBot
             scores[i] = (1 - chanceOfTraitor) * scores[i] / theirPlans.Count + chanceOfTraitor * (losingBattle - LossOf(cards.Hero) - dials.Costs[i]);
 
         return scores;
-    }
-
-    private Faction WinsTies(BattleInitiated battle, Territory territory)
-    {
-        var aggressorHasAdvantage = Game.HasStrongholdAdvantage(battle.Aggressor, StrongholdAdvantage.WinTies, territory);
-        var defenderHasAdvantage = Game.HasStrongholdAdvantage(battle.Defender, StrongholdAdvantage.WinTies, territory);
-        return defenderHasAdvantage || (BattleInitiated.IsAggressorByJuice(Game, battle.Defender) && !aggressorHasAdvantage) ? battle.Defender : battle.Aggressor;
     }
 
     private static float LossOf(IHero? hero) => hero is null or TreacheryCard ? 0 : 1 + hero.Value;

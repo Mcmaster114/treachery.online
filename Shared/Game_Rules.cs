@@ -370,7 +370,7 @@ public partial class Game
             or Rule.DisableEndOfGameReport or Rule.DisableOrangeSpecialVictory or Rule.DisableResourceTransfers
             or Rule.YellowAllyGetsDialedResourcesRefunded
             or Rule.BreakAlliancesOnAlliancePhase or Rule.GreyMaySelectBlackExtraStartingCard
-            or Rule.HarkonnenDrawsTraitorsLast => RuleGroup.House,
+            or Rule.HarkonnenDrawsTraitorsLast or Rule.BattleTiesAreLostByBoth => RuleGroup.House,
         Rule.BotsCannotAlly or Rule.AdvancedBots => RuleGroup.Bots,
         Rule.TechTokens or Rule.CheapHeroTraitor or Rule.ExpansionTreacheryCards or Rule.SandTrout => RuleGroup
             .ExpansionIxAndBtBasic,
@@ -416,7 +416,7 @@ public partial class Game
                 or Rule.DisableEndOfGameReport or Rule.DisableOrangeSpecialVictory or Rule.DisableResourceTransfers
                 or Rule.YellowAllyGetsDialedResourcesRefunded or Rule.DisableNovaFlipping
                 or Rule.BreakAlliancesOnAlliancePhase or Rule.GreyMaySelectBlackExtraStartingCard
-                or Rule.HarkonnenDrawsTraitorsLast => 0,
+                or Rule.HarkonnenDrawsTraitorsLast or Rule.BattleTiesAreLostByBoth => 0,
             Rule.FillWithBots or Rule.BotsCannotAlly or Rule.AdvancedBots => 0,
             Rule.TechTokens or Rule.CheapHeroTraitor or Rule.ExpansionTreacheryCards or Rule.SandTrout => 1,
             Rule.GreySwappingCardOnBid or Rule.PurpleGholas => 1,

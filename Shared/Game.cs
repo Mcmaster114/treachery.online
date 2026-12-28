@@ -16,7 +16,7 @@ public partial class Game
     #region Version
 
     private const int LowestSupportedVersion = 100;
-    public const int LatestVersion = 198;
+    public const int LatestVersion = 199;
     
     #endregion Version
 
@@ -1028,7 +1028,9 @@ public partial class Game
             NrOfOccupantsExcludingFaction(l, p.Faction) < 2);
     }
 
-    internal bool EveryoneActedOrPassed => HasActedOrPassed.Count == Players.Count;
+    /// <summary>Before version 199 a player could be counted twice, after which the shipment and move phase never ended.</summary>
+    internal bool EveryoneActedOrPassed =>
+        Players.All(p => HasActedOrPassed.Contains(p.Faction)) || (Version < 199 && HasActedOrPassed.Count == Players.Count);
 
     public bool AssistedNoteKeepingEnabled(Player? p)
     {
